@@ -1,8 +1,8 @@
-# BatteryHub Smooth + H9 II
+# BatteryHub 文本优化 + H9 II自动关机
 
 **简体中文** · [English](README.en.md)　|　[耳机使用指南](docs/H9-II.md) · [编译与测试](docs/BUILD.md)
 
-Windows x64 · 便携版 · `v1.1.5-h9ii.1` · [GPL-3.0-or-later](LICENSE)
+**[下载 Windows x64 便携包](https://github.com/ttttRNA/BatteryHub-Text-Optimization-H9II-Auto-Shutdown/releases/download/v1.1.5-h9ii.1/BatteryHub-Smooth-H9II-1.1.5-h9ii.1-win-x64.zip)** · [预发布版 v1.1.5-h9ii.1](https://github.com/ttttRNA/BatteryHub-Text-Optimization-H9II-Auto-Shutdown/releases/tag/v1.1.5-h9ii.1) · [SHA-256 校验](https://github.com/ttttRNA/BatteryHub-Text-Optimization-H9II-Auto-Shutdown/releases/download/v1.1.5-h9ii.1/SHA256SUMS.txt) · [GPL-3.0-or-later](LICENSE)
 
 在 Windows 任务栏查看无线设备电量，让设备名称和百分比的小字更平滑。使用 INZONE H9 II 时，还可以让耳机在**电脑和平板都停止播放一段时间后自动关机**，无需先断开任一连接。
 
@@ -23,7 +23,7 @@ Windows x64 · 便携版 · `v1.1.5-h9ii.1` · [GPL-3.0-or-later](LICENSE)
 
 ## 安装与启用
 
-1. 在本仓库的 **Releases** 页面下载 `BatteryHub-Smooth-H9II-1.1.5-h9ii.1-win-x64.zip`。程序未经数字签名，请核对下载来源，并用同页的 `SHA256SUMS.txt` 校验文件。
+1. 从[发行版页面](https://github.com/ttttRNA/BatteryHub-Text-Optimization-H9II-Auto-Shutdown/releases/tag/v1.1.5-h9ii.1)下载 `BatteryHub-Smooth-H9II-1.1.5-h9ii.1-win-x64.zip`。程序未经数字签名，请用同页的 `SHA256SUMS.txt` 校验文件。
 2. 退出正在运行的 BatteryHub，将 ZIP 完整解压到独立目录，双击 `BatteryHub.exe`。可从托盘菜单的 **关于社区版** 核对版本。部分偏好与已有的 BatteryHub 共用。
 3. 将 USB 接收器拨到 **PC**，让电脑和蓝牙设备同时连上耳机。进入 **设置 → 声音与快捷键**，开启 **耳机控制（HeadsetControl）**。
 4. 在 **INZONE H9 II** 下找到 **双连静音后关机**。可选 5、10、15、30、60 分钟，或选择 **自定义分钟数…** 输入 1 至 1440 之间的整数。选择 **关闭** 可停用计时。

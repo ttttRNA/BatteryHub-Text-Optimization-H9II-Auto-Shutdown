@@ -1,8 +1,8 @@
-# BatteryHub Smooth + H9 II
+# BatteryHub Text Optimization + H9 II Auto Shutdown
 
 [简体中文](README.md) · **English**　|　[Headset guide](docs/H9-II.en.md) · [Build and test](docs/BUILD.en.md)
 
-Windows x64 · Portable · `v1.1.5-h9ii.1` · [GPL-3.0-or-later](LICENSE)
+**[Download for Windows x64](https://github.com/ttttRNA/BatteryHub-Text-Optimization-H9II-Auto-Shutdown/releases/download/v1.1.5-h9ii.1/BatteryHub-Smooth-H9II-1.1.5-h9ii.1-win-x64.zip)** · [Pre-release v1.1.5-h9ii.1](https://github.com/ttttRNA/BatteryHub-Text-Optimization-H9II-Auto-Shutdown/releases/tag/v1.1.5-h9ii.1) · [SHA-256 checksums](https://github.com/ttttRNA/BatteryHub-Text-Optimization-H9II-Auto-Shutdown/releases/download/v1.1.5-h9ii.1/SHA256SUMS.txt) · [GPL-3.0-or-later](LICENSE)
 
 Check wireless device batteries on the Windows taskbar with smoother text for names and percentages. If you use an INZONE H9 II, you can also **turn the headset off after both your PC and tablet have been idle for a set time**. Both devices can stay connected until the headset powers off.
 
@@ -23,7 +23,7 @@ BatteryHub infers Bluetooth activity from headset status reports. It cannot see 
 
 ## Install and set up
 
-1. Download `BatteryHub-Smooth-H9II-1.1.5-h9ii.1-win-x64.zip` from **Releases** in this repository. This build is unsigned. Check the download source and compare the file hash with `SHA256SUMS.txt` on the same release page.
+1. Download `BatteryHub-Smooth-H9II-1.1.5-h9ii.1-win-x64.zip` from the [release page](https://github.com/ttttRNA/BatteryHub-Text-Optimization-H9II-Auto-Shutdown/releases/tag/v1.1.5-h9ii.1). This portable build is unsigned. Compare its hash with `SHA256SUMS.txt` on the same page.
 2. Quit any running copy of BatteryHub. Extract the entire ZIP into its own folder and run `BatteryHub.exe`. Choose **About this edition** in the tray menu to check the version. Some preferences are shared with other BatteryHub installations.
 3. Set the USB receiver to **PC** and connect both devices to the headset. Open **Settings → Sound and shortcuts** and enable **Headset controls (HeadsetControl)**.
 4. Under **INZONE H9 II**, choose **Power off when both sources are idle**. Pick 5, 10, 15, 30 or 60 minutes, or choose **Custom minutes...** and enter a whole number from 1 to 1440. Choose **Off** to disable the timer.
