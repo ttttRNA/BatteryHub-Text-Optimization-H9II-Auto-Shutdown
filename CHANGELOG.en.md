@@ -4,7 +4,7 @@
 
 ## v1.1.5-h9ii.2 · 2026-12-24
 
-- Added one-click H9 II power-off to the Overview card and Device Details header. A single click can interrupt Bluetooth audio.
+- Added one-click H9 II power-off to the tray submenu, Battery history, Overview card and Device Details header. A single click can interrupt Bluetooth audio.
 - Show the button for one live H9 II with headset controls enabled. Recheck the PC receiver and firmware, block repeat clicks and avoid automatic retries after a missing reply. Both automatic settings keep their values.
 - Added dashboard examples, instructions in English and Chinese, and 4800 offline manual power cases.
 

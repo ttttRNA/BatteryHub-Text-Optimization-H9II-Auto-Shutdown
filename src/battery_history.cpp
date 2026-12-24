@@ -1,4 +1,5 @@
 #include "battery_history.h"
+#include "h9_power_ui.h"
 #include "history_model.h"
 #include "demo_history.h"
 #include "runtime_estimate.h"
@@ -145,8 +146,13 @@ std::wstring FormatRemaining(double hours) {
 }
 
 // "Battery history - <device>": the period, five numbers, the time left and the chart.
-class View : public kwin::Window {
+class View : public h9_ui::PowerWindow {
 public:
+    void RefreshPowerState() {
+        const bool visible=!g_demo && h9_ui::Live(g_key);
+        if (visible!=(!powerKey_.empty()) || (visible && painted_!=h9_idle::manualStatus()))
+            Repaint();
+    }
     bool Start() {
         MinSize(880, 620);
         if (!Open(nullptr, std::wstring(T(L"Battery history")) + L" - " + g_name, 960, 680, true)) return false;
@@ -185,7 +191,29 @@ private:
             Button(c, ID_DASHBOARD, W - 24 - bw, y - 3, back, kwin::Look::Plain);
             room -= bw + 14;
         }
-        const float hw = c.Text(head, 62, y, room - (g_demo ? 220 : 0), 28, 22, 700, t().fg);
+        // History is available for offline devices too. Ask the live device
+        // model before drawing and again on activation. Do not use stats.last.
+        powerKey_.clear();
+        painted_=h9_idle::manualStatus();
+        Power power;
+        if (!g_demo && h9_ui::Live(g_key)) {
+            const float w=PowerWidth(c);
+            room-=w+14;
+            const float label=std::min(room,c.Width(head,22,700,kui::Display));
+            power={62+label+14,y-1,w,painted_,true};
+        }
+        const auto hint=PowerHint(power);
+        // Keep the hit area fixed when showing feedback, even with long names.
+        const float space=room-(power.x-62-14)-14;
+        const bool inlineHint=*hint && space>=c.Width(hint,12,600)+2;
+        const float hw = *hint && !inlineHint
+            ? c.Text(hint,62,y,room,28,13,600,power.ready()?t().bad:t().sub)
+            : c.Text(head,62,y,room - (g_demo ? 220 : 0),28,22,700,t().fg);
+        if (power) {
+            PaintPower(c,power);
+            RegisterPower(power,g_key,g_name,0);
+            if (inlineHint) c.Text(hint,power.x+power.w+14,y,space,28,12,600,power.ready()?t().bad:t().sub);
+        }
         if (g_demo) c.Text(T(L"Demo readings (not saved)"), 62 + hw + 14, y + 3, 0, 24, 13, 400, t().sub);
         Hot(900, 24, y, room, 28, head, kwin::Role::Text);
         y += 42;
@@ -308,6 +336,10 @@ private:
     }
 
     void Click(int id) override {
+        if (id==ID_POWER) {
+            if (!g_demo && powerKey_==g_key) TriggerPower(g_key);
+            return;
+        }
         if (id >= ID_DAYS && id < ID_DAYS + 3) {
             const int days[] = { 1, 7, 30 };
             g_days = days[id - ID_DAYS];
@@ -454,6 +486,7 @@ void Show(HWND, const std::wstring& key, const std::wstring& displayName, const 
     g_view = new View;
     if (!g_view->Start()) delete g_view, g_view = nullptr;
 }
+void RefreshPower() { if (g_view) g_view->RefreshPowerState(); }
 void Restyle() { if (g_view) g_view->Restyle(); }
 void Close() { if (g_view) DestroyWindow(g_view->wnd); }
 std::vector<Sample> Readings(const Store& store, const std::wstring& key, int64_t since, int64_t now) {

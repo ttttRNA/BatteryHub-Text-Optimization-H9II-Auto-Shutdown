@@ -33,6 +33,7 @@ std::wstring EstimatedRuntimeText(const std::wstring& key);
 void Show(HWND owner, const std::wstring& key, const std::wstring& displayName, const char* icon = "device");
 // What the viewer's "Return to dashboard" button calls, with the shown device's key; the viewer then closes.
 void SetDashboardOpener(void (*open)(const std::wstring& key));
+void RefreshPower();  // refresh the open viewer after device or control changes
 void Restyle();  // the style has changed
 void Close();
 // The in-memory sample store, for the device dashboard (PR #3946).

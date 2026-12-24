@@ -52,6 +52,7 @@
 #include "widget.h"
 #include "app_version.h"
 #include "krispy_menu.h"
+#include "h9_power_ui.h"
 #include "krispy_ui.h"
 #include "krispy_win.h"
 #include "small_art.h"
@@ -114,7 +115,7 @@ constexpr UINT MIXER_ICON_ID = 4;  // tray icon with the master volume; click: t
 
 enum MenuId : UINT { ID_REFRESH = 100, ID_EXIT, ID_DASHBOARD, ID_SETTINGS, ID_DEVICE_HELP, ID_ABOUT, ID_DEVICE_FIRST = 1000 };
 bool g_displayFusionBars = false;  // "Also on DisplayFusion taskbars" (off by default)
-enum DeviceCmd : UINT { DEV_TOGGLE, DEV_MONITOR, DEV_HISTORY, DEV_DASHBOARD, DEV_SETTINGS, DEV_STRIDE = 8 };
+enum DeviceCmd : UINT { DEV_TOGGLE, DEV_MONITOR, DEV_HISTORY, DEV_DASHBOARD, DEV_SETTINGS, DEV_POWER, DEV_STRIDE = 8 };
 // A headset's "Headset settings": ID_HSC_FIRST + device index * kSlotCount + headset_settings slot (first 64 devices).
 constexpr UINT ID_HSC_FIRST = 0xE000, HSC_MAX_DEVICES = 64;
 constexpr UINT ID_H9_FIRST = 0xDF00;
@@ -1898,7 +1899,22 @@ void SavePrefsIfDirty() {
     g_prefsDirty = false;
 }
 
+bool LiveH9PowerTarget(const std::wstring& key) {
+    if (g_demo || !g_headsetControls || key.empty()) return false;
+    bool found=false;
+    for (const auto& item:g_entries) {
+        const auto& entry=item.second;
+        if (!h9_ui::Candidate(entry.st)) continue;
+        const auto view=ViewFor(entry);
+        if (!view.live || view.dim) continue;
+        if (found || item.first!=key || entry.st.key!=key) return false;
+        found=true;
+    }
+    return found;
+}
+
 void UpdateDashboard() {
+    battery_history::RefreshPower();
     if (!dashboard::IsOpen()) return;
     std::vector<dashboard::Device> devices;
     for (auto* e : OrderedEntries(false)) {
@@ -3589,6 +3605,8 @@ void ShowMenu() {
         AppendMenuW(sub, MF_STRING, base + DEV_SETTINGS, T(L"Device settings..."));
         icons.SetLast(sub, 0xE713);  // Settings
         deco(base + DEV_SETTINGS, "sliders");
+        if (h9_ui::AppendPower(look,sub,base+DEV_POWER,k))
+            icons.SetLast(sub,0xE7E8);  // Power button on the native menu
         // The tick is for the Windows menu a screen reader gets; the redesigned one draws a hidden device fainter.
         AppendMenuW(to, MF_POPUP | (IsHidden(k) ? 0 : MF_CHECKED), (UINT_PTR)sub, (DisplayName(*e) + L"  \u00B7  " + StatusText(*e)).c_str());
         icons.SetLast(to, widget::DeviceGlyph(e->st.kind, e->st.via == L"Bluetooth"));
@@ -3670,6 +3688,7 @@ void ShowMenu() {
             case DEV_MONITOR: ToggleOnMonitor(key, menuMonitor); break;
             case DEV_HISTORY: OpenHistory(key); break;
             case DEV_DASHBOARD: OpenDashboard(key); break;
+            case DEV_POWER: h9_ui::Request(key); UpdateDashboard(); break;
             case DEV_SETTINGS: settings_window::Show(settings_window::kDevices, key); break;
         }
     }
@@ -4223,11 +4242,14 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             if (wp == TIMER_WIDGET) {
                 // Refresh the battery card after the headset has had time to
                 // disconnect. A refresh is a read, never a power-key retry.
-                static bool observedPower=false;
+                static auto observedPower=h9_idle::Manual::Ready;
                 const auto manual=h9_idle::manualStatus();
                 bool sent=manual==h9_idle::Manual::Sent || manual==h9_idle::Manual::Unconfirmed;
-                if (!g_demo && sent && !observedPower) RefreshSoon(1800);
-                observedPower=sent;
+                if (!g_demo && observedPower!=manual) {
+                    observedPower=manual;
+                    if (sent) RefreshSoon(1800);
+                    UpdateDashboard(); // keep both windows in sync with the tray
+                }
                 if(!g_demo&&g_headsetControls&&g_h9Minutes){
                     static unsigned last=0;
                     auto hv=h9_idle::status();
@@ -4619,6 +4641,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR cmdLine, int) {
     LoadAlertThresholds();
     g_idleMinutes = LoadIdleMinutes();
     device_prefs::Load();  // per-device icon, colour, warning level, joined connections, battery only
+    h9_ui::liveCheck=LiveH9PowerTarget;
     battery_history::Initialize(g_demo);
     battery_history::SetDashboardOpener([](const std::wstring& key) { OpenDashboard(key); });
     battery_intelligence::Initialize(g_demo);

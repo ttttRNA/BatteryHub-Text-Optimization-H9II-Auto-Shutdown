@@ -1,5 +1,5 @@
 #include "dashboard.h"
-#include "h9_idle.h"
+#include "h9_power_ui.h"
 #include "alert_rules.h"
 #include "battery_history.h"
 #include "battery_intelligence.h"
@@ -59,7 +59,7 @@ int g_tab = 0;       // Overview, Device Details, Battery Comparison, Charging H
 int g_selected = 0;
 bool g_powerEnabled = false;
 
-class Dash : public kwin::Window {
+class Dash : public h9_ui::PowerWindow {
 public:
     bool Start(HWND owner) {
         MinSize(880, 620);
@@ -72,7 +72,7 @@ public:
     void Go(int tab) { g_tab = tab, scroll_ = 0; Repaint(); }
 
 private:
-    enum : int { ID_TAB = 1, ID_PREV = 10, ID_NEXT, ID_POWER = 20, ID_CARD = 100 };
+    enum : int { ID_TAB = 1, ID_PREV = 10, ID_NEXT, ID_CARD = 100 };
 
     // What is worked out from the readings, kept until new ones arrive: a hover only repaints.
     struct Sums {
@@ -163,74 +163,13 @@ private:
         if (uw > 0) c.Edged(L"%", left + w + c.Width(L" ", u, 600), base, u, 600, t().sub, 0, 0);
     }
 
-    // The same control appears once per page. Never use a display name,
-    // a historical measurement or a Bluetooth-only entry as authorization.
-    struct Power {
-        float x=0, y=0, w=0;
-        h9_idle::Manual state=h9_idle::Manual::Ready;
-        bool extended=false;
-        explicit operator bool() const { return w>0; }
-        bool ready() const { return state==h9_idle::Manual::Ready; }
-    };
-    std::wstring powerKey_;
-    int powerPage_=-1;
-    h9_idle::Manual painted_=h9_idle::Manual::Ready;
-    bool timing_=false;
     bool singleTarget_=false;
-
     static bool PowerTarget(const Device& device) {
-        const auto& d=device.sample;
-        return g_powerEnabled && !device.dim && Current(d) && d.kind==DeviceKind::Headset &&
-            d.vid==0x054c && d.pid==0x0fa8 &&
-            (!_wcsicmp(d.key.c_str(),L"inzone:0FA8") || !_wcsicmp(d.key.c_str(),L"hsc:054C:0FA8"));
+        return g_powerEnabled && !device.dim && h9_ui::Candidate(device.sample) &&
+               h9_ui::Live(device.sample.key);
     }
-
-    const wchar_t* PowerHint(const Power& b) const {
-        using h9_idle::Manual;
-        if (!b) return L"";
-        switch (b.state) {
-            case Manual::Checking: return T(L"Checking the receiver...");
-            case Manual::Sent: return T(L"Power-off request acknowledged.");
-            case Manual::Unconfirmed: return T(L"No reply. Check the headset.");
-            case Manual::NoLink: return T(L"Check the PC receiver and headset.");
-            case Manual::Firmware: return T(L"Check firmware or update status.");
-            case Manual::Unavailable: return T(L"Receiver check failed. Try again later.");
-            case Manual::Recent: return T(L"Power-off already requested.");
-            default: return (hover==ID_POWER || focus==ID_POWER) ?
-                T(L"Power off now. Bluetooth audio stops.") : L"";
-        }
-    }
-    void PaintPower(Canvas& c, const Power& b) {
-        if (!b) return;
-        using h9_idle::Manual;
-        bool hot=b.ready() && hover==ID_POWER, down=hot && pressed==ID_POWER;
-        const bool done=b.state==Manual::Sent, busy=b.state==Manual::Checking;
-        const Col ink=b.ready() ? t().bad : done ? t().good : busy ? t().sky : t().warn;
-        const float radius=pixel()?9.0f:10.0f;
-        const auto bg=kui::Mix(t().panel,ink,down?0.23f:hot?0.16f:dark?0.15f:0.09f);
-        c.Box(b.x,b.y,b.w,30,radius,bg);
-        FocusRing(c,ID_POWER,b.x,b.y,b.w,30,radius);
-        const float cx=b.x+(b.extended?17.0f:15.0f),cy=b.y+15+(down?0.75f:0);
-        if (busy) {
-            for (int i=-1;i<=1;++i) c.Disc(cx+5*i,cy,1.6f,ink);
-        } else if (done) {
-            c.Icon("check",cx-8,cy-8,16,ink,2.6f);
-        } else {
-            c.Arc(cx,cy+0.8f,6.4f,1.8f,0.76f,ink,0.12f);
-            c.Line(cx,cy-7,cx,cy-0.6f,1.85f,ink);
-        }
-        if (b.extended)
-            c.Text(T(L"Power off headset"),b.x+31,b.y,b.w-40,30,12,700,ink,kui::Center);
-    }
-    // Hot targets are hit-tested back to front. Register this after the card
-    // so that even a disabled/busy button consumes clicks on its own area.
     void PowerHot(const Power& b,const Device& device) {
-        if (!b) return;
-        powerKey_=device.sample.key;
-        powerPage_=g_tab;
-        const auto label=b.ready()?T(L"Power off now. Bluetooth audio stops."):PowerHint(b);
-        Hot(ID_POWER,b.x,b.y,b.w,30,device.sample.name+L", "+label,kwin::Role::Button,b.ready());
-        if (!b.ready() && !timing_) { Every(120); timing_=true; }
+        RegisterPower(b,device.sample.key,device.sample.name,g_tab);
     }
     void PowerClick() {
         if (!g_powerEnabled || powerKey_.empty() || powerPage_!=g_tab || g_tab>1 ||
@@ -243,23 +182,7 @@ private:
         if (!live || live->sample.key!=powerKey_) return;
         if (g_tab==1 && (g_selected<0 || (size_t)g_selected>=g_devices.size() ||
                          &g_devices[(size_t)g_selected]!=live)) return;
-        h9_idle::powerOffNow();
-        if (h9_idle::manualStatus()!=h9_idle::Manual::Ready && !timing_) {
-            Every(120); timing_=true;
-        }
-        focus=hover=0;
-        Repaint();
-    }
-    void Tick() override {
-        const auto state=h9_idle::manualStatus();
-        if (state!=painted_) Repaint();
-        if (state==h9_idle::Manual::Ready) { Every(0); timing_=false; }
-    }
-    bool Message(UINT msg, WPARAM wp, LPARAM lp, LRESULT& result) override {
-        // Holding down a keyboard button is still a single deliberate action.
-        result=0;
-        return msg==WM_KEYDOWN && (wp==VK_SPACE || wp==VK_RETURN) &&
-               focus==ID_POWER && (lp & (1L<<30))!=0;
+        TriggerPower(live->sample.key);
     }
 
     // ---- pages ----
@@ -381,7 +304,7 @@ private:
         const bool several = g_devices.size() > 1;
         Power power;
         if (singleTarget_ && PowerTarget(device)) {
-            const float w=std::min(156.0f,42.0f+c.Width(T(L"Power off headset"),12,700));
+            const float w=PowerWidth(c);
             const float labelX=pixel()?42.0f:90.0f;
             const float nameW=c.Width(d.name,pixel()?22.0f:20.0f,pixel()?800:700,kui::Display);
             const float left=std::min(labelX+nameW+14,W-(pixel()?324:286)-w);

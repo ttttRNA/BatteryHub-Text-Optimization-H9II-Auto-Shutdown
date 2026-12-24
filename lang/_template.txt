@@ -751,3 +751,5 @@ Check the PC receiver and headset. =
 Check firmware or update status. =
 Receiver check failed. Try again later. =
 Power-off already requested. =
+Power off now =
+Stops BT audio =

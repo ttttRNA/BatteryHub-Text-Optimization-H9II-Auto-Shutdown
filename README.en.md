@@ -8,13 +8,17 @@ This unofficial build of [BatteryHub v1.1.5](https://github.com/krisgfx9/Wireles
 
 ## New in this release · Turn off the H9 II with one click
 
-In **Overview**, click the red power icon at the top right of the H9 II card. In **Device Details**, click **Power off headset** beside the headset name. Either button works with the idle timer off and without a Bluetooth connection.
+**From the taskbar**, right-click the BatteryHub widget or tray icon, open the **Sony INZONE H9 II** submenu and select **Power off now** at the bottom. In **Battery history**, click **Power off headset** next to the headset name.
 
 **One click requests power-off without a confirmation dialog. Turning off the headset interrupts PC and Bluetooth audio, including calls.**
 
+![The Power off headset button in Battery history and the Power off now action at the bottom of the H9 II tray submenu.](docs/h9-shortcuts.en.png)
+
+**On the dashboard**, click the red power icon at the top right of the H9 II card in **Overview**, or **Power off headset** beside its name in **Device Details**. All four controls work with the idle timer off and without a Bluetooth connection.
+
 ![The red power icon on the H9 II card in Overview, above the Power off headset button beside its name in Device Details.](docs/h9-power.en.png)
 
-*Two views of the same headset, shown with sample device names and battery levels.* If the button is missing, switch the receiver to **PC**, connect the headset and enable **Settings → Sound and shortcuts → Headset controls (HeadsetControl)**. [Check compatibility and status messages](docs/H9-II.en.md#one-click-power-off)
+*Device names and battery levels are examples. Menu entries depend on installed components.* If the button is missing, switch the receiver to **PC**, connect the headset and enable **Settings → Sound and shortcuts → Headset controls (HeadsetControl)**. [Check compatibility and status messages](docs/H9-II.en.md#one-click-power-off)
 
 ## Two ways to turn off the H9 II automatically
 
@@ -39,7 +43,7 @@ In **Overview**, click the red power icon at the top right of the H9 II card. In
 1. Download `BatteryHub-Smooth-H9II-1.1.5-h9ii.2-win-x64.zip` from the [release page](https://github.com/ttttRNA/BatteryHub-Text-Optimization-H9II-Auto-Shutdown/releases/tag/v1.1.5-h9ii.2). This portable build is unsigned. Compare its hash with `SHA256SUMS.txt` on the same page.
 2. Quit any running copy of BatteryHub. Extract the entire ZIP into its own folder and run `BatteryHub.exe`. Choose **About this edition** in the tray menu to check the version. Some preferences are shared with other BatteryHub installations.
 3. Set the USB receiver to **PC** and connect the H9 II. Open **Settings → Sound and shortcuts** and enable **Headset controls (HeadsetControl)**.
-4. For manual power-off, open the dashboard. To use the timer, also connect a Bluetooth device. Under **INZONE H9 II**, choose **Power off when both sources are idle**. Pick 5, 10, 15, 30 or 60 minutes, or choose **Custom minutes...** and enter a whole number from 1 to 1440. Choose **Off** to disable the timer. Enable **Power off with Windows** separately if you want the headset to turn off with your PC.
+4. For manual power-off, use any of the four controls above. To use the timer, also connect a Bluetooth device. Under **INZONE H9 II**, choose **Power off when both sources are idle**. Pick 5, 10, 15, 30 or 60 minutes, or choose **Custom minutes...** and enter a whole number from 1 to 1440. Choose **Off** to disable the timer. Enable **Power off with Windows** separately if you want the headset to turn off with your PC.
 
 All three controls support the **INZONE H9 II (WH-G910N)** with the USB receiver in PC mode. Both the headset and receiver must run firmware `01.001.000`. All three are built in. You can use them without installing HeadsetControl or a companion app on your phone or tablet.
 
@@ -55,7 +59,7 @@ Look at the curves of the `e` and `s` in `Wireless Mouse` and the battery percen
 
 ## Testing and feedback
 
-The original and updated renderers matched across 320 layouts and 594 text measurements. In one hardware test, an earlier development build received a power-off acknowledgment after about 61.5 seconds of idle time. The wireless link then dropped. This build passed 4800 simulated manual power checks and 72 dashboard layouts in each of two languages. The new button was tested offline and was never used to switch off a physical headset. A full 30-minute hardware run and an actual Windows shutdown remain untested.
+The original and updated renderers matched across 320 layouts and 594 text measurements. In one hardware test, an earlier development build received a power-off acknowledgment after about 61.5 seconds of idle time. The wireless link then dropped. This build passed 4800 simulated manual power checks. In each language we checked 72 dashboard layouts, 36 history layouts and 24 menu layouts. All four controls were tested offline without switching off a physical headset. A full 30-minute hardware run and an actual Windows shutdown remain untested.
 
 Please report issues in this community repository. Include the build version, display scaling or firmware versions, and steps to reproduce the issue. Remove usernames and device addresses before posting.
 

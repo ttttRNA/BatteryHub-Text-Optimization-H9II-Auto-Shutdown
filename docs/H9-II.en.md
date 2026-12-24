@@ -8,9 +8,16 @@ BatteryHub can request power-off while the PC and a Bluetooth device are still c
 
 1. Switch the INZONE H9 II (WH-G910N) USB receiver to **PC**, plug it in and connect the headset. Both devices must run firmware `01.001.000`.
 2. Enable **Settings → Sound and shortcuts → Headset controls (HeadsetControl)**. The separate HeadsetControl executable is optional. Both automatic options can stay off.
-3. Open the dashboard. Click the red power icon on the H9 II card in **Overview** or **Power off headset** next to its name in **Device Details**. Either button issues the same request.
+3. Use any control below. All four share the same command and repeat-click protection.
 
-**One click requests power-off without a confirmation dialog.** A manual request can interrupt PC and Bluetooth audio, including calls. It needs neither Bluetooth nor an idle period. Hover over the button or focus it with the keyboard to see a warning about Bluetooth audio.
+| Where | What to click |
+| --- | --- |
+| Taskbar widget or tray icon | Right-click, open **Sony INZONE H9 II** and choose **Power off now** at the bottom. |
+| Battery history | Click **Power off headset** next to the headset name. A saved reading alone never enables the button. |
+| Dashboard → Overview | Click the red power icon at the top right of the H9 II card. |
+| Dashboard → Device Details | Click **Power off headset** next to the headset name. |
+
+**One click requests power-off without a confirmation dialog.** A manual request can interrupt PC and Bluetooth audio, including calls. It needs neither Bluetooth nor an idle period. The menu shows a Bluetooth warning. On the dashboard and in history, hover over the button or focus it with the keyboard to see the warning.
 
 | What you see | What to do |
 | --- | --- |
@@ -56,7 +63,7 @@ For a simulation without sending device commands, use [the offline tests](BUILD.
 
 An earlier development build powered off a WH-G910N twice in direct hardware tests. In a separate dual-connection test it received a power-off acknowledgment about 61.5 seconds after idle detection began. The wireless link then dropped.
 
-This community build and the new dashboard button were tested offline with simulated devices. No further power-off request was sent to a physical headset. A full 30-minute hardware run and an actual Windows shutdown have not been tested.
+This build and all four controls were tested offline with simulated devices. No further power-off request was sent to a physical headset. A full 30-minute hardware run and an actual Windows shutdown have not been tested.
 
 ## Sources and scope
 

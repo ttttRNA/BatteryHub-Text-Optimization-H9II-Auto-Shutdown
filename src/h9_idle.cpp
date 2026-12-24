@@ -1,7 +1,7 @@
 // INZONE H9 II (PC receiver only). No recording, loopback stream or microphone
 // stream. Status GETs are fixed. A single fixed remote key is permitted only
 // after verified dual idle, an opted-in Windows shutdown or an explicit
-// dashboard click. All three paths share a single worker or run after it exits.
+// user action. All three paths share a single worker or run after it exits.
 // No audio, EQ, firmware or persistent headset settings are modified.
 #include "h9_idle.h"
 #include "h9_idle_frames.h"
@@ -581,7 +581,7 @@ bool powerOffNow(){
 #ifdef H9_MONITOR_ONLY
     return false;
 #else
-    // Invoked on the UI thread by a live, non-demo H9 II dashboard button.
+    // Invoked on the UI thread by a live H9 II dashboard, history or tray control.
     if(asleep || GetSystemMetrics(SM_SHUTTINGDOWN) || manualStatus()!=Manual::Ready)
         return false;
     const Ms start=tick();

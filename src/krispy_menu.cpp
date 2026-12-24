@@ -167,6 +167,12 @@ void Picture(Canvas& cv, HBITMAP bmp, float x, float y, float size) {  // a flag
 std::vector<gear::Ink> One(Col c) { return { { 'a', c } }; }
 
 void Mark(Canvas& cv, const char* icon, float x, float y, float size, Col c, const Tok& t, float stroke = 2) {
+    if (std::strcmp(icon,"power")==0) {
+        const float cx=x+size/2, cy=y+size/2;
+        cv.Arc(cx,cy+size*0.05f,size*0.4f,size*0.11f,0.76f,c,0.12f);
+        cv.Line(cx,cy-size*0.44f,cx,cy-size*0.04f,size*0.115f,c);
+        return;
+    }
     if (!Pixel()) { cv.Icon(icon, x, y, size, c, stroke); return; }
     const std::string n = icon;
     if (n == "mic" || n == "gamepad" || n == "keyboard" || n == "headset" || n == "mouse")

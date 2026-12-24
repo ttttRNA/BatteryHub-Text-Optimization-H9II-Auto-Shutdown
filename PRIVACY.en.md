@@ -8,7 +8,7 @@ The upstream updater and online reporting form have been removed. Choosing **Cop
 
 ## H9 II power controls
 
-A click on the dashboard power button checks the USB receiver, wireless link, firmware and update status locally. If those checks pass, BatteryHub sends one power-off request. The manual action does not access the Bluetooth device's media or save a history of button clicks.
+Power buttons on the dashboard, in Battery history and in the device menu check the USB receiver, wireless link, firmware and update status locally. If those checks pass, BatteryHub sends one power-off request. The manual action does not access the Bluetooth device's media or save a history of button clicks.
 
 The idle timer checks headphone output levels, active playback and microphone sessions, and status reports from the receiver. It does not record audio or read your phone's or tablet's playlist. To continue a timer across sleep or shutdown, the app may save a receiver container ID, a timestamp, elapsed idle time, the selected duration and a data format version.
 
