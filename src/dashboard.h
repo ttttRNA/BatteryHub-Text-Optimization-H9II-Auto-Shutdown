@@ -33,7 +33,7 @@ struct Device {
     bool dim;
 };
 // Updates live device data when new poll results arrive.
-void UpdateDevices(std::vector<Device> devices, const battery_history::Store& store);
+void UpdateDevices(std::vector<Device> devices, const battery_history::Store& store, bool headsetControls = false);
 
 // Selects a specific device by key and switches to the Details tab.
 void SelectDevice(const std::wstring& key);

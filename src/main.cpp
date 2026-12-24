@@ -1906,7 +1906,7 @@ void UpdateDashboard() {
         devices.push_back({battery_state::ForDashboard(e->st, view), view.percent,
                            ReasonText(view.reason), FreshnessText(view), view.dim});
     }
-    dashboard::UpdateDevices(std::move(devices), battery_history::GetStore());
+    dashboard::UpdateDevices(std::move(devices), battery_history::GetStore(), !g_demo && g_headsetControls);
 }
 
 // Idle-aware polling can suspend queries for hours. Age the displayed reading
@@ -3442,7 +3442,7 @@ settings_window::Content SoundPage() {
                                         SwitchRow(T(L"Show a volume mixer icon in the tray"), g_mixerIcon, [] { SetMixerIcon(!g_mixerIcon); }) }, L"" },
                 { T(L"Shortcuts"), { ButtonRow(T(L"All shortcuts"), { { T(L"Keyboard shortcuts..."), [] { OpenShortcuts(); } } }) }, L"" },
                 { T(L"Headset"), { FlagRow(T(L"Headset controls (HeadsetControl)"), g_headsetControls, L"HeadsetControls",
-                                            []{if(!g_demo)h9_idle::configure(g_headsetControls?g_h9Minutes:0);}, true,
+                                            []{if(!g_demo)h9_idle::configure(g_headsetControls?g_h9Minutes:0); UpdateDashboard();}, true,
                                            T(L"The H9 II timer is built in. Other headset settings need the optional HeadsetControl helper.")) }, L"" } };
     if(!g_demo)c.right.push_back(H9Group());
     return c;
@@ -3485,7 +3485,7 @@ settings_window::Content GeneralPage() {
 
 // Community release. The license notice and the help panel are entirely local.
 void CommunityAbout() {
-    const std::wstring msg = std::wstring(kAppName) + L"   1.1.5-h9ii.1\n\n" +
+    const std::wstring msg = std::wstring(kAppName) + L"   1.1.5-h9ii.2\n\n" +
         T(L"Unofficial modification of BatteryHub v1.1.5 by community contributors on 2026-12-24.") +
         L"\nCopyright (C) 2026 BatteryHub contributors\n\n" +
         T(L"Free to use, modify and redistribute under GNU GPL version 3 or later. No warranty. See LICENSE.txt in the portable folder or LICENSE in the source tree.") +
@@ -3496,7 +3496,7 @@ void CommunityAbout() {
 settings_window::Content HelpPage() {
     settings_window::Content c;
     c.left = { { L"Smooth + H9 II / Community", {
-        ButtonRow(L"1.1.5-h9ii.1", { { T(L"About this edition"), [] { CommunityAbout(); } } })
+        ButtonRow(L"1.1.5-h9ii.2", { { T(L"About this edition"), [] { CommunityAbout(); } } })
     }, T(L"Unofficial modification of BatteryHub v1.1.5 by community contributors on 2026-12-24.") } };
     c.right = { { T(L"Help"), {}, T(L"Please report issues to the maintainer of this edition. Review device details before sharing them.") } };
     return c;
@@ -4221,6 +4221,13 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 SetEvent(g_refreshEvt);
             }
             if (wp == TIMER_WIDGET) {
+                // Refresh the battery card after the headset has had time to
+                // disconnect. A refresh is a read, never a power-key retry.
+                static bool observedPower=false;
+                const auto manual=h9_idle::manualStatus();
+                bool sent=manual==h9_idle::Manual::Sent || manual==h9_idle::Manual::Unconfirmed;
+                if (!g_demo && sent && !observedPower) RefreshSoon(1800);
+                observedPower=sent;
                 if(!g_demo&&g_headsetControls&&g_h9Minutes){
                     static unsigned last=0;
                     auto hv=h9_idle::status();
@@ -4466,7 +4473,7 @@ int EventsToConsole(const wchar_t* args) {
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR cmdLine, int) {
     // This early path never starts a monitor or opens a device.
     if (cmdLine && !wcscmp(cmdLine, L"--build-info")) {
-        constexpr char info[] = "BatteryHub Smooth + H9 II (Community) 1.1.5-h9ii.1 | GPL-3.0-or-later | unofficial | 2026-12-24\r\n";
+        constexpr char info[] = "BatteryHub Smooth + H9 II (Community) 1.1.5-h9ii.2 | GPL-3.0-or-later | unofficial | 2026-12-24\r\n";
         DWORD written = 0;
         HANDLE output = GetStdHandle(STD_OUTPUT_HANDLE);
         if (!output || output == INVALID_HANDLE_VALUE) return 2;

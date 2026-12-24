@@ -20,7 +20,7 @@ BEGIN
     BLOCK "040904B0"
     BEGIN
       VALUE "CompanyName", "Independent community build"
-      VALUE "FileDescription", "BatteryHub Smooth + H9 II (Community) 1.1.5-h9ii.1"
+      VALUE "FileDescription", "BatteryHub Smooth + H9 II (Community) 1.1.5-h9ii.2"
       VALUE "InternalName", "BatteryHub-Smooth-H9II"
       VALUE "LegalCopyright", "Copyright (C) 2026 BatteryHub contributors"
       VALUE "ProductName", "BatteryHub Smooth + H9 II (Community)"

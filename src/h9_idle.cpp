@@ -1,7 +1,8 @@
 // INZONE H9 II (PC receiver only). No recording, loopback stream or microphone
 // stream. Status GETs are fixed. A single fixed remote key is permitted only
-// after the dual-idle timer and a complete second check, or an opted-in
-// verified Windows power-off. Neither path modifies any sound settings.
+// after verified dual idle, an opted-in Windows shutdown or an explicit
+// dashboard click. All three paths share a single worker or run after it exits.
+// No audio, EQ, firmware or persistent headset settings are modified.
 #include "h9_idle.h"
 #include "h9_idle_frames.h"
 #include <windows.h>
@@ -98,6 +99,10 @@ struct Run {
     Ms observedAt=0,observedEpoch=0,observedRadio=0;
     std::atomic<bool> pending{false};
     GUID sentTo{};
+    std::atomic<Ms> lastPower{0};
+    // Upper bits are the completion tick. A final result also debounces clicks.
+    std::atomic<Ms> manual{0};
+    void note(Manual m) { manual.store((tick()<<8) | unsigned(m)); }
     bool stopped()const{return !cancel.ok()||WaitForSingleObject(cancel.h,0)!=WAIT_TIMEOUT;}
     bool wait(DWORD delay)const{return WaitForSingleObject(cancel.h,delay)!=WAIT_TIMEOUT;}
     void change(){++epoch;}
@@ -407,7 +412,7 @@ static bool finalCheck(Run& r,Device& d,Link& link,Audio& audio,Countdown& c){
     std::lock_guard<std::mutex> guard(r.lock);
     if(r.stopped()||r.pending||audio.get()!=Status::Counting||!link.drain()||
        !link.dual()||seq!=r.epoch.load()||tick()-c.last>250)return false;
-    r.candidate={};r.observedAt=0;r.pending=true;r.sentTo=d.container;
+    r.candidate={};r.observedAt=0;r.pending=true;r.sentTo=d.container;r.lastPower=tick();
 #ifdef H9_MONITOR_ONLY
     r.publish({Status::Sent,0,c.minutes});
 #else
@@ -474,6 +479,42 @@ static void watch(Run& r,unsigned minutes,Saved savedData) {
     }
 }
 
+#ifndef H9_MONITOR_ONLY
+// The regular watcher has released the device. A new handle pair must belong
+// to the same, unique PC receiver. No stored command, wake-up or blind retry.
+static Manual sendManual(Run& r, Ms started) {
+    auto fresh = [&] {
+        return manualFresh(started, tick(), r.stopped(), GetSystemMetrics(SM_SHUTTINGDOWN) != 0);
+    };
+    if (!fresh()) return Manual::Unavailable;
+    Device d;
+    if (!d.open()) return Manual::NoLink;
+    Link link(d,r);
+    auto commit = [&] {
+        std::lock_guard<std::mutex> guard(r.lock);
+        if (manualRecent(r.lastPower.load(),tick())) return Manual::Recent;
+        if (!correct(d.hci.h,0xff04,64) || !correct(d.vendor.h,0xff13,62) ||
+            !link.drain() || link.rf != 1 || link.ota != 0 || !link.fw || !fresh())
+            return Manual::Unavailable;
+        r.candidate={}; r.observedAt=0;
+        r.sentTo=d.container; r.pending=true; r.lastPower=tick();
+        const auto ack=remote(d,r,true);
+        return ack.valid && ack.code==0 ? Manual::Sent : Manual::Unconfirmed;
+    };
+    const Manual result=checkManual(link,fresh,commit);
+    r.note(result);
+    if (result==Manual::Sent || result==Manual::Unconfirmed) {
+        // Mark the idle latch clear only after a real receiver-off report.
+        // These are bounded status requests, never a second power operation.
+        for (int i=0; i<5 && !r.wait(400); ++i) {
+            if (!link.query(0)) break;
+            if (link.rf==0) { r.pending=false; break; }
+        }
+    }
+    return result;
+}
+#endif
+
 static unsigned selected=0;
 static bool asleep=false;
 static Saved resumeData{};
@@ -496,24 +537,68 @@ static Saved endWatch(bool remember){
         r.worker.join();
     }
     r.cancel.clear();
+    if ((r.manual.load() & 255)==unsigned(Manual::Checking)) r.note(Manual::Unavailable);
     r.publish({Status::Off,0,0});
     return out;
 }
-static void beginWatch(Saved prior){
-    if(!selected||asleep)return;
+static void beginWatch(Saved prior, bool manual=false, Ms started=0){
+    if((!selected && !manual)||asleep)return;
     Run& r=controller;
+    if (manual) r.note(Manual::Checking);
+    auto failed=[&]{
+        if(manual) r.note(Manual::Unavailable);
+        r.publish({selected ? Status::Unavailable : Status::Off,0,selected});
+    };
     r.cancel.h=CreateEventW(nullptr,TRUE,FALSE,nullptr);
-    if(!r.cancel.ok()){r.publish({Status::Unavailable,0,selected});return;}
-    r.publish({Status::Waiting,0,selected});
+    if(!r.cancel.ok()){failed();return;}
+    r.publish({selected ? Status::Waiting : Status::Off,0,selected});
     try{
-        r.worker=std::thread([&r,prior,minutes=selected]{
+        r.worker=std::thread([&r,prior,minutes=selected,manual,started]{
+#ifndef H9_MONITOR_ONLY
+            if (manual) {
+                try {
+                    auto result=sendManual(r,started);
+                    if ((r.manual.load() & 255)==unsigned(Manual::Checking)) r.note(result);
+                } catch(...) { r.note(Manual::Unavailable); }
+            }
+#endif
+            if (!minutes || r.stopped()) return;
             try {watch(r,minutes,prior);}
             catch(...){r.clearSaved();r.publish({Status::Unavailable,0,minutes});}
         });
-    }catch(...){r.publish({Status::Unavailable,0,selected});}
+    }catch(...){failed();}
 }
 static void clearDisk(){RegDeleteKeyValueW(HKEY_CURRENT_USER,key,saved);}
 } // namespace
+
+Manual manualStatus(){
+    const auto packed=controller.manual.load();
+    const Manual m=Manual(packed & 255);
+    if (m==Manual::Checking) return m;
+    return manualRecent(packed>>8,tick()) ? m : Manual::Ready;
+}
+bool powerOffNow(){
+#ifdef H9_MONITOR_ONLY
+    return false;
+#else
+    // Invoked on the UI thread by a live, non-demo H9 II dashboard button.
+    if(asleep || GetSystemMetrics(SM_SHUTTINGDOWN) || manualStatus()!=Manual::Ready)
+        return false;
+    const Ms start=tick();
+    if(manualRecent(controller.lastPower.load(),start)) {
+        controller.note(Manual::Recent);
+        return false;
+    }
+    endWatch(false);  // cancel and join the single previous HID reader
+    if(manualRecent(controller.lastPower.load(),tick())) {
+        controller.note(Manual::Recent);
+        beginWatch({});
+        return false;
+    }
+    beginWatch({},true,start);
+    return true;
+#endif
+}
 
 void configure(unsigned minutes,bool startup){
     endWatch(false);selected=valid(minutes);
@@ -537,7 +622,8 @@ void confirmedShutdown(){
 #ifndef H9_MONITOR_ONLY
     // Only entered after verified Windows power-off, never a normal close,
     // logoff, suspend, service restart or a shutdown that is merely requested.
-    if(!asleep||controller.pending||controller.worker.joinable())return;
+    if(!asleep||controller.pending||controller.worker.joinable()||
+       manualRecent(controller.lastPower.load(),tick()))return;
     try{
         Run one;one.cancel.h=CreateEventW(nullptr,TRUE,FALSE,nullptr);
         Device d;
@@ -549,6 +635,7 @@ void confirmedShutdown(){
            tick()-start>850||!GetSystemMetrics(SM_SHUTTINGDOWN))return;
         controller.pending=true;
         controller.sentTo=d.container;
+        controller.lastPower=tick();
         clearDisk();
         remote(d,one,true);
     }catch(...){}

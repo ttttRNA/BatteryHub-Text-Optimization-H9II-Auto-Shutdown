@@ -728,9 +728,9 @@ void Draw(kui::Canvas& to, float x, float y, float scale, const Cfg& c, State& s
     }
     if (!c.note.empty()) cv.Edged(c.note, c.w - c.noteRight, vy, 13, 700, p.ink, p.bg, 5, kui::Right);
     if (!c.tag.empty()) cv.Edged(c.tag, 10, 6 + c.tagSize, c.tagSize, 700, p.ink, p.bg, 4);
-    if (!c.title.empty()) cv.Text(c.title, c.pad, c.pad, c.w - 2 * c.pad, c.titleSize * 1.2f, c.titleSize, 800, p.ink, kui::Left, kui::Display);
+    if (!c.title.empty()) cv.Text(c.title, c.pad, c.pad, c.w - 2 * c.pad - c.titleReserve, c.titleSize * 1.2f, c.titleSize, 800, p.ink, kui::Left, kui::Display);
     if (!c.sub.empty())
-        cv.Text(c.sub, c.pad, c.pad + c.titleSize * 1.2f + 2, c.w - 2 * c.pad, c.subSize * 1.4f, c.subSize, 600, kui::Fade(p.ink, 0.78f), kui::Left, kui::Display);
+        cv.Text(c.sub, c.pad, c.pad + c.titleSize * 1.2f + 2, c.w - 2 * c.pad - c.subReserve, c.subSize * 1.4f, c.subSize, 600, kui::Fade(p.ink, 0.78f), kui::Left, kui::Display);
     to.Stamp(cv, x, y, (c.r >= 0 ? c.r : tiny ? 12 : 28) * scale);
 }
 

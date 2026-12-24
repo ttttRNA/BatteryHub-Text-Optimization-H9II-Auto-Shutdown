@@ -2,6 +2,14 @@
 
 [项目首页](README.md) · [English](CHANGELOG.en.md)
 
+## v1.1.5-h9ii.2 · 2026-12-24
+
+- 在「概览」的 H9 II 卡片和「设备详情」的耳机名称旁加入一键关机按钮。一次点击即可请求关机，可中断正在播放的蓝牙音频。
+- 仅为启用耳机控制、连接有效且唯一的 H9 II 显示按钮。发送前检查 PC 接收器和固件，拦截重复点击，无确认时不会自动重发。两项自动关机设置沿用原值。
+- 补充中英文仪表盘配图、操作说明与 4800 组手动关机离线测试。
+
+[历史版本 · v1.1.5-h9ii.1](https://github.com/ttttRNA/BatteryHub-Text-Optimization-H9II-Auto-Shutdown/releases/tag/v1.1.5-h9ii.1)
+
 ## v1.1.5-h9ii.1 · 2026-12-24
 
 社区维护者基于 [BatteryHub v1.1.5](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor/tree/c745b8f81357fd368a506d3080117f50b14d82f7) 作出以下改动。

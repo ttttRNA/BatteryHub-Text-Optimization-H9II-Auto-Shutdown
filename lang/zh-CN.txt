@@ -604,3 +604,12 @@ About this edition = 关于社区版
 Unofficial modification of BatteryHub v1.1.5 by community contributors on 2026-12-24. = 社区维护者于 2026 年 12 月 24 日基于 BatteryHub v1.1.5 制作的非官方修改版。
 Free to use, modify and redistribute under GNU GPL version 3 or later. No warranty. See LICENSE.txt in the portable folder or LICENSE in the source tree. = 可依据 GNU GPL 第 3 版或后续版本使用、修改及再分发。在法律允许的范围内不作担保。完整许可见便携包的 LICENSE.txt 或源码的 LICENSE。
 Please report issues to the maintainer of this edition. Review device details before sharing them. = 请向此社区版的维护者反馈问题。分享设备信息前请检查是否含有个人资料。
+
+Power off headset = 关闭耳机
+Power off now. Bluetooth audio stops. = 立即关闭耳机，蓝牙播放也会中断。
+Checking the receiver... = 正在检查接收器…
+No reply. Check the headset. = 未收到确认，请检查耳机。
+Check the PC receiver and headset. = 请检查 PC 接收器和耳机连接。
+Check firmware or update status. = 固件不兼容或正在更新。
+Receiver check failed. Try again later. = 接收器检查失败，请稍后再试。
+Power-off already requested. = 已发送关机请求，请稍候。

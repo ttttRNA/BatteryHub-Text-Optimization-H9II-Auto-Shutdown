@@ -742,3 +742,12 @@ Enable Headset controls to use these options. =
 Power off with Windows = 
 Immediate on verified PC shutdown, even during Bluetooth playback. Excludes restart and sleep. = 
 Idle time can continue across sleep and shutdown. If overdue, recheck for one minute after returning. = 
+
+Power off headset =
+Power off now. Bluetooth audio stops. =
+Checking the receiver... =
+No reply. Check the headset. =
+Check the PC receiver and headset. =
+Check firmware or update status. =
+Receiver check failed. Try again later. =
+Power-off already requested. =

@@ -8,9 +8,11 @@ The upstream updater and online reporting form have been removed. Choosing **Cop
 
 ## H9 II power controls
 
-The idle timer checks headphone output levels, active playback and microphone sessions, and status reports from the receiver. It does not record audio or read your phone's or tablet's playlist. To continue a timer across sleep or shutdown, the app may save a timestamp, elapsed idle time, the selected duration and a data format version.
+A click on the dashboard power button checks the USB receiver, wireless link, firmware and update status locally. If those checks pass, BatteryHub sends one power-off request. The manual action does not access the Bluetooth device's media or save a history of button clicks.
 
-With **Power off with Windows** enabled, the app checks the type of the latest Windows shutdown event to distinguish shutdown from restart. The two power options use community-specific settings and start disabled. Both options can turn off the physical headset. See the [headset guide](docs/H9-II.en.md).
+The idle timer checks headphone output levels, active playback and microphone sessions, and status reports from the receiver. It does not record audio or read your phone's or tablet's playlist. To continue a timer across sleep or shutdown, the app may save a receiver container ID, a timestamp, elapsed idle time, the selected duration and a data format version.
+
+With **Power off with Windows** enabled, the app checks the type of the latest Windows shutdown event to distinguish shutdown from restart. The two automatic power options use community-specific settings and start disabled. Both options can turn off the physical headset. See the [headset guide](docs/H9-II.en.md).
 
 ## Reporting an issue
 

@@ -15,7 +15,7 @@ build-msvc.bat 1.1.5 dev
 BatteryHub.exe --build-info
 ```
 
-预期第二条命令包含 `BatteryHub Smooth + H9 II (Community) 1.1.5-h9ii.1`。图标已经生成，不需要 Python。要从几何定义重新生成，可在根目录用 Python 3 运行 `python scripts\make_icon.py`。工具链版本与构建参数不同可能产生不同的文件哈希。
+预期第二条命令包含 `BatteryHub Smooth + H9 II (Community) 1.1.5-h9ii.2`。图标已经生成，不需要 Python。要从几何定义重新生成，可在根目录用 Python 3 运行 `python scripts\make_icon.py`。工具链版本与构建参数不同可能产生不同的文件哈希。
 
 验证用的工具链为 Visual Studio 2022、MSVC 14.44.35207（cl 19.44.35230）、Windows SDK 10.0.26100.0 和 C++17。脚本使用 `/d1trimfile` 减少编译目录对内部类型名称的影响，链接时启用 `/Brepro`。这些选项依赖 MSVC 版本，跨工具链不能保证哈希一致。本版只提供社区构建通道，未提供官方安装器、自动更新、上游发布任务或签名凭据。
 
@@ -29,11 +29,11 @@ test-font.cmd
 
 要比较上游版本，下载并解压 [v1.1.5 原始源码](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor/archive/refs/tags/v1.1.5.zip)，将含 `src` 文件夹的上游根目录作为 `test-font.cmd` 的唯一参数。该命令会额外编译上游渲染代码，逐字节比较尺寸和测量值，并在 `build\text` 下生成 `BatteryHub-comparison.png`。建议只使用已核对的上游代码。
 
-运行 `test-h9.cmd` 可检查计时、恢复、异常报告和 Windows 关机条件。`test-h9.cmd minute` 额外执行一分钟实时时钟模拟。测试使用合成输入，不与真实设备通信，也不操作 Windows 电源。
+运行 `test-h9.cmd` 可检查计时、恢复、异常报告和 Windows 关机条件。`tests/h9_manual_test.cpp` 还会遍历 4800 组手动关机输入，检查断连、固件不符、更新、查询失败、取消和应答缺失时的行为。有效请求最多调用一次模拟发送函数。`test-h9.cmd minute` 额外执行一分钟实时时钟模拟。测试使用合成输入，不与真实设备通信，也不操作 Windows 电源。
 
 ## 可选的 HeadsetControl
 
-日常电量监测使用内置驱动。双连计时和随电脑关机逻辑都使用内置实现。本包未附带独立程序 HeadsetControl，也不自动下载它。若要使用某些额外设备或侧音等扩展菜单，可从 [HeadsetControl 4.3.0 发布页](https://github.com/Sapd/HeadsetControl/releases/tag/4.3.0) 下载 `headsetcontrol-windows-x86_64.exe`。在 PowerShell 中核对它的 SHA-256。
+日常电量监测使用内置驱动。一键关机、双连计时和随电脑关机都使用内置实现。本包未附带独立程序 HeadsetControl，也不自动下载它。若要使用某些额外设备或侧音等扩展菜单，可从 [HeadsetControl 4.3.0 发布页](https://github.com/Sapd/HeadsetControl/releases/tag/4.3.0) 下载 `headsetcontrol-windows-x86_64.exe`。在 PowerShell 中核对它的 SHA-256。
 
 ```powershell
 Get-FileHash -Algorithm SHA256 -LiteralPath .\headsetcontrol-windows-x86_64.exe

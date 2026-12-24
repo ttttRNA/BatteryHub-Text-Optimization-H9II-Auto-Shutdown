@@ -1,4 +1,5 @@
 #include "dashboard.h"
+#include "h9_idle.h"
 #include "alert_rules.h"
 #include "battery_history.h"
 #include "battery_intelligence.h"
@@ -56,6 +57,7 @@ std::vector<Device> g_devices;
 battery_history::Store g_store;
 int g_tab = 0;       // Overview, Device Details, Battery Comparison, Charging History
 int g_selected = 0;
+bool g_powerEnabled = false;
 
 class Dash : public kwin::Window {
 public:
@@ -70,7 +72,7 @@ public:
     void Go(int tab) { g_tab = tab, scroll_ = 0; Repaint(); }
 
 private:
-    enum : int { ID_TAB = 1, ID_PREV = 10, ID_NEXT, ID_CARD = 100 };
+    enum : int { ID_TAB = 1, ID_PREV = 10, ID_NEXT, ID_POWER = 20, ID_CARD = 100 };
 
     // What is worked out from the readings, kept until new ones arrive: a hover only repaints.
     struct Sums {
@@ -161,6 +163,105 @@ private:
         if (uw > 0) c.Edged(L"%", left + w + c.Width(L" ", u, 600), base, u, 600, t().sub, 0, 0);
     }
 
+    // The same control appears once per page. Never use a display name,
+    // a historical measurement or a Bluetooth-only entry as authorization.
+    struct Power {
+        float x=0, y=0, w=0;
+        h9_idle::Manual state=h9_idle::Manual::Ready;
+        bool extended=false;
+        explicit operator bool() const { return w>0; }
+        bool ready() const { return state==h9_idle::Manual::Ready; }
+    };
+    std::wstring powerKey_;
+    int powerPage_=-1;
+    h9_idle::Manual painted_=h9_idle::Manual::Ready;
+    bool timing_=false;
+    bool singleTarget_=false;
+
+    static bool PowerTarget(const Device& device) {
+        const auto& d=device.sample;
+        return g_powerEnabled && !device.dim && Current(d) && d.kind==DeviceKind::Headset &&
+            d.vid==0x054c && d.pid==0x0fa8 &&
+            (!_wcsicmp(d.key.c_str(),L"inzone:0FA8") || !_wcsicmp(d.key.c_str(),L"hsc:054C:0FA8"));
+    }
+
+    const wchar_t* PowerHint(const Power& b) const {
+        using h9_idle::Manual;
+        if (!b) return L"";
+        switch (b.state) {
+            case Manual::Checking: return T(L"Checking the receiver...");
+            case Manual::Sent: return T(L"Power-off request acknowledged.");
+            case Manual::Unconfirmed: return T(L"No reply. Check the headset.");
+            case Manual::NoLink: return T(L"Check the PC receiver and headset.");
+            case Manual::Firmware: return T(L"Check firmware or update status.");
+            case Manual::Unavailable: return T(L"Receiver check failed. Try again later.");
+            case Manual::Recent: return T(L"Power-off already requested.");
+            default: return (hover==ID_POWER || focus==ID_POWER) ?
+                T(L"Power off now. Bluetooth audio stops.") : L"";
+        }
+    }
+    void PaintPower(Canvas& c, const Power& b) {
+        if (!b) return;
+        using h9_idle::Manual;
+        bool hot=b.ready() && hover==ID_POWER, down=hot && pressed==ID_POWER;
+        const bool done=b.state==Manual::Sent, busy=b.state==Manual::Checking;
+        const Col ink=b.ready() ? t().bad : done ? t().good : busy ? t().sky : t().warn;
+        const float radius=pixel()?9.0f:10.0f;
+        const auto bg=kui::Mix(t().panel,ink,down?0.23f:hot?0.16f:dark?0.15f:0.09f);
+        c.Box(b.x,b.y,b.w,30,radius,bg);
+        FocusRing(c,ID_POWER,b.x,b.y,b.w,30,radius);
+        const float cx=b.x+(b.extended?17.0f:15.0f),cy=b.y+15+(down?0.75f:0);
+        if (busy) {
+            for (int i=-1;i<=1;++i) c.Disc(cx+5*i,cy,1.6f,ink);
+        } else if (done) {
+            c.Icon("check",cx-8,cy-8,16,ink,2.6f);
+        } else {
+            c.Arc(cx,cy+0.8f,6.4f,1.8f,0.76f,ink,0.12f);
+            c.Line(cx,cy-7,cx,cy-0.6f,1.85f,ink);
+        }
+        if (b.extended)
+            c.Text(T(L"Power off headset"),b.x+31,b.y,b.w-40,30,12,700,ink,kui::Center);
+    }
+    // Hot targets are hit-tested back to front. Register this after the card
+    // so that even a disabled/busy button consumes clicks on its own area.
+    void PowerHot(const Power& b,const Device& device) {
+        if (!b) return;
+        powerKey_=device.sample.key;
+        powerPage_=g_tab;
+        const auto label=b.ready()?T(L"Power off now. Bluetooth audio stops."):PowerHint(b);
+        Hot(ID_POWER,b.x,b.y,b.w,30,device.sample.name+L", "+label,kwin::Role::Button,b.ready());
+        if (!b.ready() && !timing_) { Every(120); timing_=true; }
+    }
+    void PowerClick() {
+        if (!g_powerEnabled || powerKey_.empty() || powerPage_!=g_tab || g_tab>1 ||
+            h9_idle::manualStatus()!=h9_idle::Manual::Ready) return;
+        const Device* live=nullptr;
+        for (const auto& d:g_devices) if (PowerTarget(d)) {
+            if (live) return;  // never choose between two possible targets
+            live=&d;
+        }
+        if (!live || live->sample.key!=powerKey_) return;
+        if (g_tab==1 && (g_selected<0 || (size_t)g_selected>=g_devices.size() ||
+                         &g_devices[(size_t)g_selected]!=live)) return;
+        h9_idle::powerOffNow();
+        if (h9_idle::manualStatus()!=h9_idle::Manual::Ready && !timing_) {
+            Every(120); timing_=true;
+        }
+        focus=hover=0;
+        Repaint();
+    }
+    void Tick() override {
+        const auto state=h9_idle::manualStatus();
+        if (state!=painted_) Repaint();
+        if (state==h9_idle::Manual::Ready) { Every(0); timing_=false; }
+    }
+    bool Message(UINT msg, WPARAM wp, LPARAM lp, LRESULT& result) override {
+        // Holding down a keyboard button is still a single deliberate action.
+        result=0;
+        return msg==WM_KEYDOWN && (wp==VK_SPACE || wp==VK_RETURN) &&
+               focus==ID_POWER && (lp & (1L<<30))!=0;
+    }
+
     // ---- pages ----
     void Overview(Canvas& c, float y) {
         if (g_devices.empty()) { Empty(c, y, "device", T(L"No devices connected or previously detected."), T(L"Turn a wireless device on, or plug its receiver in.")); return; }
@@ -182,6 +283,10 @@ private:
             const State s = Of(device);
             const std::wstring via = About(device), stats = Stats(device, sums_[i]);
             const int id = ID_CARD + (int)i;
+            Power b;
+            if (singleTarget_ && PowerTarget(device) && top+11>=y && top+41<=H)
+                b={x+cw-46,top+11,30,painted_,false};
+            const auto hint=PowerHint(b);
             const char* icon = strip_view::DeviceIcon(d);
             if (pixel()) {
                 gear::Cfg g;
@@ -191,20 +296,30 @@ private:
                 if (sums_[i].drain.hasData)
                     g.note = TF(L"{time} left", { { L"time", L"~" + std::to_wstring((int)std::round(sums_[i].drain.hoursRemaining)) + L" h" } });
                 g.seed = (int)d.name.size() + std::max(0, level);
-                Scene(c, 100 + (int)i, x, top, 1, g);
+                if (b) {
+                    g.titleReserve=38;
+                    if (*hint) g.sub=hint;
+                }
+                Scene(c, 100 + (int)i, x, top, 1, g,
+                      [this,b](Canvas& cv) { PaintPower(cv,b); });
             } else {
                 Plate(c, x, top, cw, ch);
                 if (hover == id) c.Box(x, top, cw, ch, 14, kui::Fade(t().fg, 0.04f));
                 c.Icon(icon, x + 16, top + 16, 20, t().fg);
-                c.Text(d.name, x + 45, top + 16, cw - 61, 20, 14, 700, t().fg);
-                c.Text(via, x + 16, top + 46, cw / 2, 18, 12, 400, t().sub);
-                c.Text(s.text, x + cw - 16, top + 46, 0, 18, 12, 700, s.ink, kui::Right);
+                c.Text(d.name, x + 45, top + 16, cw - 61 - (b?40:0), 20, 14, 700, t().fg);
+                PaintPower(c,b);
+                if (*hint) c.Text(hint,x+16,top+46,cw-32,18,12,600,b.ready()?t().bad:t().sub);
+                else {
+                    c.Text(via, x + 16, top + 46, cw / 2, 18, 12, 400, t().sub);
+                    c.Text(s.text, x + cw - 16, top + 46, 0, 18, 12, 700, s.ink, kui::Right);
+                }
                 Big(c, level >= 0 ? std::to_wstring(level) : L"\u2013", x + 16, top + ch - 66, 40, s.value, kui::Left);
                 Level(c, x + 16, top + ch - 50, cw - 32, 6, level, s.fill);
                 c.Text(stats, x + 16, top + ch - 34, cw - 32, 18, 12, 400, t().sub);
             }
             FocusRing(c, id, x, top, cw, ch, pixel() ? 20.0f : 14.0f);
             Hot(id, x, std::max(y, top), cw, std::min(ch, H - top), d.name + L", " + Percent(level) + L", " + s.text + L", " + stats);
+            PowerHot(b,device);
         }
         c.Unclip();
         if (tall_ > area + 1) {
@@ -264,6 +379,16 @@ private:
             for (const std::wstring* more : { &device.reason, &device.age })
                 if (!more->empty()) sub += L"  •  " + *more;
         const bool several = g_devices.size() > 1;
+        Power power;
+        if (singleTarget_ && PowerTarget(device)) {
+            const float w=std::min(156.0f,42.0f+c.Width(T(L"Power off headset"),12,700));
+            const float labelX=pixel()?42.0f:90.0f;
+            const float nameW=c.Width(d.name,pixel()?22.0f:20.0f,pixel()?800:700,kui::Display);
+            const float left=std::min(labelX+nameW+14,W-(pixel()?324:286)-w);
+            power={left,y+(pixel()?16.0f:20.0f),w,painted_,true};
+            const auto hint=PowerHint(power);
+            if (*hint) sub=hint;
+        }
         if (pixel()) {
             gear::Cfg g;
             g.id = icon, g.v = (float)std::max(0, level), g.st = s.st, g.w = W - 48, g.h = 88, g.c = 4, g.r = 16, g.pad = 18, g.titleSize = 22, g.fs = 44;
@@ -271,17 +396,27 @@ private:
             g.sx = 95, g.x0 = 64, g.live = true, g.quiet = 260;
             if (level < 0) g.ownValue = true, g.value = d.connected ? L"?" : L"\u2013";
             const float by = y;
-            Scene(c, 50, 24, y, 1, g, [this, by, several](Canvas& cv) { if (several) Arrows(cv, by); });
+            if (power) {
+                g.titleReserve=std::max(0.0f,g.w-2*g.pad-(power.x-42-10));
+                g.subReserve=290;
+            }
+            Scene(c, 50, 24, y, 1, g, [this, by, several, power](Canvas& cv) {
+                if (several) Arrows(cv, by);
+                PaintPower(cv,power);
+            });
             if (several) Hot(ID_PREV, W - 24 - 112, y + 24, 40, 40, T(L"Previous device")), Hot(ID_NEXT, W - 24 - 60, y + 24, 40, 40, T(L"Next device"));
         } else {
             Plate(c, 24, y, W - 48, 88);
             c.Icon(icon, 42, y + 27, 34, t().fg);
-            c.Text(d.name, 90, y + 22, W - 400, 26, 20, 700, t().fg);
-            c.Text(sub, 90, y + 48, W - 400, 18, 13, 400, t().sub);
+            c.Text(d.name, 90, y + 22, power ? power.x-100 : W - 400, 26, 20, 700, t().fg);
+            PaintPower(c,power);
+            c.Text(sub, 90, y + 48, W - 400, 18, 13, 400,
+                   power && power.ready() && *PowerHint(power) ? t().bad : t().sub);
             Big(c, level >= 0 ? std::to_wstring(level) : L"\u2013", W - 42, y + 60, 44, s.value, kui::Right);
             if (several) Arrows(c, y), Hot(ID_PREV, W - 252, y + 26, 36, 36, T(L"Previous device")), Hot(ID_NEXT, W - 202, y + 26, 36, 36, T(L"Next device"));
         }
         Hot(901, 24, y, W - 320, 88, d.name + L", " + KindName(d, icon) + L", " + Percent(level) + L", " + sub, kwin::Role::Text);
+        PowerHot(power,device);
         y += 88 + 14;
         const float cw = (W - 48 - 14) / 2, lx = 24, rx = 24 + cw + 14;
         float ly = y, ry = y;
@@ -492,6 +627,9 @@ private:
     }
 
     void Paint(Canvas& c) override {
+        powerKey_.clear(); powerPage_=-1;
+        singleTarget_=g_tab<=1 && std::count_if(g_devices.begin(),g_devices.end(),PowerTarget)==1;
+        painted_=h9_idle::manualStatus();
         Work();
         texts_ = 0, tall_ = 0;
         float x = 24, y = y0 + 4;
@@ -506,6 +644,7 @@ private:
         }
     }
     void Click(int id) override {
+        if (id==ID_POWER) { PowerClick(); return; }
         const int n = (int)g_devices.size();
         if (id >= ID_TAB && id < ID_TAB + 4) Go(id - ID_TAB);
         else if (n && (id == ID_PREV || id == ID_NEXT)) g_selected = (g_selected + (id == ID_NEXT ? 1 : n - 1)) % n, Repaint();
@@ -553,7 +692,8 @@ bool IsOpen() { return g_dash != nullptr; }
 
 void Restyle() { if (g_dash) g_dash->Restyle(); }
 
-void UpdateDevices(std::vector<Device> devices, const battery_history::Store& store) {
+void UpdateDevices(std::vector<Device> devices, const battery_history::Store& store, bool headsetControls) {
+    g_powerEnabled=headsetControls;
     const std::wstring was = g_selected < (int)g_devices.size() ? g_devices[(size_t)g_selected].sample.key : L"";
     g_devices = std::move(devices);
     g_store = store;

@@ -4,7 +4,24 @@
 
 BatteryHub can request power-off while the PC and a Bluetooth device are still connected to the same headset. The timer runs on Windows. The tablet or phone needs no app.
 
-## Choose a power option
+## One-click power-off
+
+1. Switch the INZONE H9 II (WH-G910N) USB receiver to **PC**, plug it in and connect the headset. Both devices must run firmware `01.001.000`.
+2. Enable **Settings → Sound and shortcuts → Headset controls (HeadsetControl)**. The separate HeadsetControl executable is optional. Both automatic options can stay off.
+3. Open the dashboard. Click the red power icon on the H9 II card in **Overview** or **Power off headset** next to its name in **Device Details**. Either button issues the same request.
+
+**One click requests power-off without a confirmation dialog.** A manual request can interrupt PC and Bluetooth audio, including calls. It needs neither Bluetooth nor an idle period. Hover over the button or focus it with the keyboard to see a warning about Bluetooth audio.
+
+| What you see | What to do |
+| --- | --- |
+| No button | Check Headset controls and PC mode. Wait for a connected headset with a current battery reading. The button stays hidden for Bluetooth alone, old readings or ambiguous targets. |
+| Checking the receiver | Wait while BatteryHub checks the receiver, wireless link, update state and firmware. Failed checks block the request. |
+| Power-off request acknowledged | The request received a reply. Check the headset or link to confirm that power actually went off. |
+| No reply or failed check | Check whether the headset has disconnected, then check the receiver and firmware. BatteryHub does not retry automatically. Avoid retrying during firmware updates. |
+
+A single action issues at most one request. The button ignores repeat clicks for about six seconds after the result and disappears once the headset disconnects. Manual use leaves both automatic settings unchanged. Disable Headset controls to hide the button and suspend both automatic options.
+
+## Choose an automatic power option
 
 | Setting | When it acts | Initial state |
 | --- | --- | --- |
@@ -39,7 +56,7 @@ For a simulation without sending device commands, use [the offline tests](BUILD.
 
 An earlier development build powered off a WH-G910N twice in direct hardware tests. In a separate dual-connection test it received a power-off acknowledgment about 61.5 seconds after idle detection began. The wireless link then dropped.
 
-This community build was recompiled and tested offline. No further power-off request was sent to a physical headset. A full 30-minute hardware run and an actual Windows shutdown have not been tested.
+This community build and the new dashboard button were tested offline with simulated devices. No further power-off request was sent to a physical headset. A full 30-minute hardware run and an actual Windows shutdown have not been tested.
 
 ## Sources and scope
 
