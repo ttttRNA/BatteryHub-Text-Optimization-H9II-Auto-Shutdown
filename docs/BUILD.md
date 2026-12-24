@@ -1,5 +1,7 @@
 # 从源码编译 Windows x64 版本
 
+[项目首页](../README.md) · [English](BUILD.en.md)
+
 此快照以 [上游 v1.1.5](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor/tree/c745b8f81357fd368a506d3080117f50b14d82f7) 为基准，针对 Windows x64 便携版整理。仓库包含本版全部 C++ 源码、内置语言、图标源文件、编译脚本和离线测试。
 
 ## 编译

@@ -1,0 +1,52 @@
+# INZONE H9 II headset guide
+
+[Project home](../README.en.md) · [简体中文](H9-II.md)
+
+BatteryHub can request power-off while the PC and a Bluetooth device are still connected to the same headset. The timer runs on Windows. The tablet or phone needs no app.
+
+## Choose a power option
+
+| Setting | When it acts | Initial state |
+| --- | --- | --- |
+| **Power off when both sources are idle** | Both links stay connected and the PC and headset report no activity for the selected time. BatteryHub checks again before sending a request. | Off |
+| **Power off with Windows** | Windows confirms a normal shutdown. The app attempts to turn off the headset immediately, even during Bluetooth playback. | Off |
+
+Both options require **Settings → Sound and shortcuts → Headset controls (HeadsetControl)**. The timer, shutdown preference and saved progress have their own settings in this edition. Check them if you have run this community build before. The separate HeadsetControl program is optional.
+
+If you install [HeadsetControl](BUILD.en.md#optional-headsetcontrol), you may also see **Power off after disconnect** in the device menu. This changes the headset's own setting. Under Sony's factory behavior, both links must be disconnected, Bluetooth pairing must be inactive and the headset must be off charge. See [Sony's help guide, page 30](https://helpguide.sony.net/mdr/2987/v1/en/print.pdf#page=30). The menu shows your last selection and may differ from the current device setting.
+
+## How BatteryHub detects idle time
+
+- **Hardware.** The controls require the INZONE H9 II (WH-G910N), its USB receiver in PC mode and firmware `01.001.000` on both. The first-generation H9, OTHER mode, Bluetooth alone and other firmware versions are outside this build's supported configuration.
+- **PC.** BatteryHub checks the headset's Game and Chat output peaks, active playback sessions and available headset microphone sessions. An app can keep a playback session active at zero volume. Audio sent to another speaker may have no effect on the headset timer.
+- **Bluetooth.** BatteryHub infers activity from status reports received through the USB receiver. It cannot see the remote device's media player. New activity, failed queries and ambiguous status can prevent or reset the countdown. Some alerts, calls and apps may be misclassified.
+- **At expiry.** The idle timer checks the receiver, firmware, both links and audio activity again. Disable both options before important calls, games or recordings.
+- **After sleep or shutdown.** The PC cannot send a command while offline. If BatteryHub saved a valid timer and finds both sources idle again, the offline interval can count. An overdue timer gets another minute of observation. The app cannot detect Bluetooth playback that started and ended while the PC was offline. Quitting the app manually does not save progress for this purpose.
+- **Windows shutdown.** The separate shutdown option requires a confirmed power-off event that BatteryHub can identify. Restart, sign-out, sleep and unrecognized events do not trigger it. If USB stops first, the command may never reach the headset. It cannot schedule a delayed power-off while Windows is off.
+
+## Try a one-minute test
+
+Choose a time when an unexpected power-off is safe. Avoid testing during calls or firmware updates.
+
+1. Keep **Power off with Windows** off. Connect both devices and set **Power off when both sources are idle** to one minute.
+2. Play audio on either device and watch the status under **INZONE H9 II**. Detected playback should stop or reset the countdown.
+3. Pause playback on both devices. Keep both connected. If the checks pass after a minute of confirmed idle time, the headset will actually power off.
+4. Restore your preferred duration or select **Off**. Your choice persists after the app exits.
+
+For a simulation without sending device commands, use [the offline tests](BUILD.en.md#offline-tests).
+
+## What has been tested
+
+An earlier development build powered off a WH-G910N twice in direct hardware tests. In a separate dual-connection test it received a power-off acknowledgment about 61.5 seconds after idle detection began. The wireless link then dropped.
+
+This community build was recompiled and tested offline. No further power-off request was sent to a physical headset. A full 30-minute hardware run and an actual Windows shutdown have not been tested.
+
+## Sources and scope
+
+| Topic | Public references | Scope |
+| --- | --- | --- |
+| INZONE connections | [Upstream BatteryHub driver](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor/blob/c745b8f81357fd368a506d3080117f50b14d82f7/src/drivers/sony_inzone_protocol.h) and [inzone-settings notes](https://github.com/slauzinho/inzone-settings/blob/3806a2a30fa3f6221e43a5978a8c1c28de7c1285/PROTOCOL.md) | Community observations. The manufacturer has made no compatibility commitment to this project. |
+| USB reports and status | [Report layout](https://github.com/Yared98/akg-n9-control/blob/ed48c0569e48003bbc212ef82c3b86d08793d6f0/crates/akg-race/src/lib.rs#L79-L87), [status identifier](https://github.com/Yared98/akg-n9-control/blob/ed48c0569e48003bbc212ef82c3b86d08793d6f0/docs/FUNCTIONS_full.md#L104) and [INZONE notifications](https://github.com/slauzinho/inzone-settings/blob/3806a2a30fa3f6221e43a5978a8c1c28de7c1285/PROTOCOL.md#L181-L220) | References from other models were used for cross-checks. The H9 II activity rule relies on playback and pause observations on this model. |
+| Power-off event | [JBL research](https://github.com/Wayn-Git/JBL-Headphones-Linux/blob/16d7f18b57a89cfaffe4d87724d09eb0c72a5871/docs/PROTOCOL.md#L167-L170) and two AKG implementations from [Yared98](https://github.com/Yared98/akg-n9-control/blob/ed48c0569e48003bbc212ef82c3b86d08793d6f0/crates/akg-race/src/lib.rs#L300-L305) and [SanaMinaTZT](https://github.com/SanaMinaTZT/akg-n9-hybrid-windows/blob/3af5692e21b2728a08dc5cf9edad2c575cd93b1b/src-tauri/src/protocol.rs#L944-L953) | Other hardware or firmware may respond differently. |
+
+Early interoperability research examined and called locally installed INZONE Hub components and observed their interfaces and device communications. No clean-room development or Sony authorization is claimed. The current C++ implementation uses Windows audio interfaces and USB HID. The distribution contains no Sony software, SDK, firmware, raw traffic logs or vendor-generated data files. The power controls do not modify firmware, EQ or drivers. See [third-party notices](../THIRD_PARTY_NOTICES.txt) for credits and licenses.

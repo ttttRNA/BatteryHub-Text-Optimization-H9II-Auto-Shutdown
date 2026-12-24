@@ -1,0 +1,19 @@
+# Changelog
+
+[Project home](README.en.md) · [简体中文](CHANGELOG.md)
+
+## v1.1.5-h9ii.1 · 2026-12-24
+
+Community contributors made the following changes to [BatteryHub v1.1.5](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor/tree/c745b8f81357fd368a506d3080117f50b14d82f7).
+
+- Render eligible plain text from 7 to 24 pixels using two-dimensional supersampling in `src/krispy_ui.cpp`. Keep the original text measurements and fallback path. Add offline layout and text tests.
+- Add an optional INZONE H9 II idle timer with custom durations, activity resets, a final check and support for resuming a saved timer.
+- Add a separate power-off option for normal Windows shutdown. Correct the disconnect timer menu and acknowledgment handling for the optional HeadsetControl helper. Both new power options start disabled.
+- Add Simplified Chinese labels and offline simulations for the [headset controls](docs/H9-II.en.md).
+- Add a community icon, window labels and an About dialog. Remove the seasonal photo and its popup.
+- Remove the upstream updater, online feedback forms and sponsorship links. Device details can still be copied on demand. The `--dump` command omits the extra data previously collected by the reporting module.
+- Look for the optional HeadsetControl executable only in the same folder as BatteryHub.
+- Package the Windows x64 portable build with its corresponding source. Omit other platforms, installers, store metadata and upstream publishing workflows. See the [build guide](docs/BUILD.en.md).
+- Provide Simplified Chinese and English project pages, setup instructions and comparison images.
+
+[License](LICENSE) · [Upstream credits](docs/CREDITS.md) · [Third-party notices](THIRD_PARTY_NOTICES.txt)
