@@ -2,11 +2,19 @@
 
 [简体中文](README.md) · **English**　|　[Headset guide](docs/H9-II.en.md) · [Build and test](docs/BUILD.en.md)
 
-**[Download for Windows x64](https://github.com/ttttRNA/BatteryHub-Text-Optimization-H9II-Auto-Shutdown/releases/download/v1.1.5-h9ii.2/BatteryHub-Smooth-H9II-1.1.5-h9ii.2-win-x64.zip)** · [Pre-release v1.1.5-h9ii.2](https://github.com/ttttRNA/BatteryHub-Text-Optimization-H9II-Auto-Shutdown/releases/tag/v1.1.5-h9ii.2) · [SHA-256 checksums](https://github.com/ttttRNA/BatteryHub-Text-Optimization-H9II-Auto-Shutdown/releases/download/v1.1.5-h9ii.2/SHA256SUMS.txt) · [GPL-3.0-or-later](LICENSE)
+**[Download for Windows x64](https://github.com/ttttRNA/BatteryHub-Text-Optimization-H9II-Auto-Shutdown/releases/download/v1.1.5-h9ii.3/BatteryHub-Smooth-H9II-1.1.5-h9ii.3-win-x64.zip)** · [Pre-release v1.1.5-h9ii.3](https://github.com/ttttRNA/BatteryHub-Text-Optimization-H9II-Auto-Shutdown/releases/tag/v1.1.5-h9ii.3) · [SHA-256 checksums](https://github.com/ttttRNA/BatteryHub-Text-Optimization-H9II-Auto-Shutdown/releases/download/v1.1.5-h9ii.3/SHA256SUMS.txt) · [GPL-3.0-or-later](LICENSE)
 
 This unofficial build of [BatteryHub v1.1.5](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor/releases/tag/v1.1.5) smooths device names and battery percentages on the Windows taskbar. For the **Sony INZONE H9 II**, it adds one-click power-off and two optional automatic shutdown rules.
 
-## New in this release · Turn off the H9 II with one click
+## Fix for headsets that stay on after Windows shuts down
+
+**v1.1.5-h9ii.3** fixes a missed power-off request when Windows marks the session end as critical. BatteryHub prepares the receiver early and waits for a confirmed shutdown and a matching Windows event before it sends the command. Restarts, sign-outs, sleep and cancelled shutdowns do not trigger this rule.
+
+Enable **Settings → Sound and shortcuts → Headset controls (HeadsetControl)**, then turn on **Power off with Windows** under **INZONE H9 II**. The option starts off and keeps your previous community setting on upgrade. **It can interrupt playback and calls on a connected phone or tablet.**
+
+[Check the last shutdown attempt](docs/H9-II.en.md#shutdown-diagnostics) · [Previous release v1.1.5-h9ii.2](https://github.com/ttttRNA/BatteryHub-Text-Optimization-H9II-Auto-Shutdown/releases/tag/v1.1.5-h9ii.2)
+
+## Turn off the H9 II with one click
 
 **From the taskbar**, right-click the BatteryHub widget or tray icon, open the **Sony INZONE H9 II** submenu and select **Power off now** at the bottom. In **Battery history**, click **Power off headset** next to the headset name.
 
@@ -40,7 +48,7 @@ This unofficial build of [BatteryHub v1.1.5](https://github.com/krisgfx9/Wireles
 
 ## Install and set up
 
-1. Download `BatteryHub-Smooth-H9II-1.1.5-h9ii.2-win-x64.zip` from the [release page](https://github.com/ttttRNA/BatteryHub-Text-Optimization-H9II-Auto-Shutdown/releases/tag/v1.1.5-h9ii.2). This portable build is unsigned. Compare its hash with `SHA256SUMS.txt` on the same page.
+1. Download `BatteryHub-Smooth-H9II-1.1.5-h9ii.3-win-x64.zip` from the [release page](https://github.com/ttttRNA/BatteryHub-Text-Optimization-H9II-Auto-Shutdown/releases/tag/v1.1.5-h9ii.3). This portable build is unsigned. Compare its hash with `SHA256SUMS.txt` on the same page.
 2. Quit any running copy of BatteryHub. Extract the entire ZIP into its own folder and run `BatteryHub.exe`. Choose **About this edition** in the tray menu to check the version. Some preferences are shared with other BatteryHub installations.
 3. Set the USB receiver to **PC** and connect the H9 II. Open **Settings → Sound and shortcuts** and enable **Headset controls (HeadsetControl)**.
 4. For manual power-off, use any of the four controls above. To use the timer, also connect a Bluetooth device. Under **INZONE H9 II**, choose **Power off when both sources are idle**. Pick 5, 10, 15, 30 or 60 minutes, or choose **Custom minutes...** and enter a whole number from 1 to 1440. Choose **Off** to disable the timer. Enable **Power off with Windows** separately if you want the headset to turn off with your PC.
@@ -59,7 +67,9 @@ Look at the curves of the `e` and `s` in `Wireless Mouse` and the battery percen
 
 ## Testing and feedback
 
-The original and updated renderers matched across 320 layouts and 594 text measurements. In one hardware test, an earlier development build received a power-off acknowledgment after about 61.5 seconds of idle time. The wireless link then dropped. This build passed 4800 simulated manual power checks. In each language we checked 72 dashboard layouts, 36 history layouts and 24 menu layouts. All four controls were tested offline without switching off a physical headset. A full 30-minute hardware run and an actual Windows shutdown remain untested.
+This release passed 6,144 simulated Windows end-session cases and 4,800 manual power-off cases. In a separate test, a simulated Windows shutdown using the same logic turned off a physical H9 II while the PC stayed on. During an actual shutdown the USB receiver could lose power before the command arrives.
+
+Text rendering comparisons covered 320 layouts and 594 measurements. An earlier development build received an acknowledgment about 61.5 seconds after both sources went idle. The wireless link then dropped. A full 30-minute hardware run and an actual Windows shutdown remain untested.
 
 Please report issues in this community repository. Include the build version, display scaling or firmware versions, and steps to reproduce the issue. Remove usernames and device addresses before posting.
 
@@ -69,6 +79,6 @@ Please report issues in this community repository. Include the build version, di
 
 Copyright (C) 2026 BatteryHub contributors
 
-Community contributors modified the [upstream BatteryHub source](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor/tree/c745b8f81357fd368a506d3080117f50b14d82f7) on December 24, 2026. You may use, modify and redistribute the entire modified application under [GNU GPL version 3 or any later version](LICENSE). It comes without warranty to the extent permitted by law. The portable ZIP includes the complete corresponding source in `Source`.
+Community contributors modified the [upstream BatteryHub source](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor/tree/c745b8f81357fd368a506d3080117f50b14d82f7) on December 28, 2026. You may use, modify and redistribute the entire modified application under [GNU GPL version 3 or any later version](LICENSE). It comes without warranty to the extent permitted by law. The portable ZIP includes the complete corresponding source in `Source`.
 
 Thanks to [krisgfx9 and the upstream contributors](docs/CREDITS.md). See the [third-party notices](THIRD_PARTY_NOTICES.txt) for additional credits and licenses. This project is independently maintained. Neither Sony nor the upstream BatteryHub project endorses it. Product names identify the original project and compatible hardware.

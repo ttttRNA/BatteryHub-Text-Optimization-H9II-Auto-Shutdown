@@ -1,5 +1,5 @@
 Third-party notices for BatteryHub Smooth + H9 II (Community)
-Modified 2026-12-24. See LICENSE in source or LICENSE.txt in the portable distribution.
+Modified 2026-12-28. See LICENSE in source or LICENSE.txt in the portable distribution.
 
 BatteryHub v1.1.5
   Copyright (C) 2026 BatteryHub contributors

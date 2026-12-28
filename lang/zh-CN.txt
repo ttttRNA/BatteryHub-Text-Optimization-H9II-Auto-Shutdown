@@ -601,7 +601,7 @@ The H9 II timer is built in. Other headset settings need the optional HeadsetCon
 Copy = 复制
 Device details are copied to the clipboard only when you choose Copy. = 点击“复制”才会将设备信息写入剪贴板。
 About this edition = 关于社区版
-Unofficial modification of BatteryHub v1.1.5 by community contributors on 2026-12-24. = 社区维护者于 2026 年 12 月 24 日基于 BatteryHub v1.1.5 制作的非官方修改版。
+Unofficial modification of BatteryHub v1.1.5 by community contributors on 2026-12-28. = 社区维护者于 2026 年 12 月 28 日基于 BatteryHub v1.1.5 制作的非官方修改版。
 Free to use, modify and redistribute under GNU GPL version 3 or later. No warranty. See LICENSE.txt in the portable folder or LICENSE in the source tree. = 可依据 GNU GPL 第 3 版或后续版本使用、修改及再分发。在法律允许的范围内不作担保。完整许可见便携包的 LICENSE.txt 或源码的 LICENSE。
 Please report issues to the maintainer of this edition. Review device details before sharing them. = 请向此社区版的维护者反馈问题。分享设备信息前请检查是否含有个人资料。
 

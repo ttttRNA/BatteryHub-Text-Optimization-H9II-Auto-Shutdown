@@ -2,11 +2,19 @@
 
 **简体中文** · [English](README.en.md)　|　[耳机使用指南](docs/H9-II.md) · [编译与测试](docs/BUILD.md)
 
-**[下载 Windows x64 便携包](https://github.com/ttttRNA/BatteryHub-Text-Optimization-H9II-Auto-Shutdown/releases/download/v1.1.5-h9ii.2/BatteryHub-Smooth-H9II-1.1.5-h9ii.2-win-x64.zip)** · [预发布版 v1.1.5-h9ii.2](https://github.com/ttttRNA/BatteryHub-Text-Optimization-H9II-Auto-Shutdown/releases/tag/v1.1.5-h9ii.2) · [SHA-256 校验](https://github.com/ttttRNA/BatteryHub-Text-Optimization-H9II-Auto-Shutdown/releases/download/v1.1.5-h9ii.2/SHA256SUMS.txt) · [GPL-3.0-or-later](LICENSE)
+**[下载 Windows x64 便携包](https://github.com/ttttRNA/BatteryHub-Text-Optimization-H9II-Auto-Shutdown/releases/download/v1.1.5-h9ii.3/BatteryHub-Smooth-H9II-1.1.5-h9ii.3-win-x64.zip)** · [预发布版 v1.1.5-h9ii.3](https://github.com/ttttRNA/BatteryHub-Text-Optimization-H9II-Auto-Shutdown/releases/tag/v1.1.5-h9ii.3) · [SHA-256 校验](https://github.com/ttttRNA/BatteryHub-Text-Optimization-H9II-Auto-Shutdown/releases/download/v1.1.5-h9ii.3/SHA256SUMS.txt) · [GPL-3.0-or-later](LICENSE)
 
 这是基于 [BatteryHub v1.1.5](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor/releases/tag/v1.1.5) 的非官方社区版。任务栏上的设备名称和电量数字更平滑，**Sony INZONE H9 II** 现在可以从右键菜单、电量历史或仪表盘一键关机，也可以按需开启两种自动关机方式。
 
-## 新版功能 · 一键关闭 H9 II
+## 本次修复 · 耳机随 Windows 关机
+
+如果电脑关机后 H9 II 还开着，请升级到 **v1.1.5-h9ii.3**。旧版在 Windows 通知带有“强制结束”标志时可能漏发指令。现在 BatteryHub 会提前准备接收器，等 Windows 确认关机并核对系统事件后再发送。重启、注销、休眠和取消关机均不触发。
+
+在 **设置 → 声音与快捷键** 打开 **耳机控制（HeadsetControl）**，再在 **INZONE H9 II** 下打开 **电脑关机时立即关闭耳机**。首次使用默认关闭，升级沿用社区版原设置。**即使手机或平板正在播放，这项设置也会尝试关闭耳机。**
+
+[查看上次关机结果](docs/H9-II.md#关机诊断) · [上一版 v1.1.5-h9ii.2](https://github.com/ttttRNA/BatteryHub-Text-Optimization-H9II-Auto-Shutdown/releases/tag/v1.1.5-h9ii.2)
+
+## 一键关闭 H9 II
 
 **最快的方式**是右键单击任务栏上的 BatteryHub 小组件或托盘图标，展开 **Sony INZONE H9 II**，点击底部的 **立即关闭耳机**。如果正在查看「电量历史」，点耳机名称旁的 **关闭耳机** 即可。
 
@@ -29,7 +37,7 @@
 | 自动关机设置 | 什么时候关机 | iPad 正在播放时 |
 | --- | --- | --- |
 | **双连静音后关机** | 电脑与蓝牙端连续空闲达到设定时长，复查通过后请求关机。可自定义 **1–1440 分钟** | 检测到播放就清零，下一次从头计时 |
-| **电脑关机时立即关闭耳机** | 确认 Windows 正常关机后立即尝试关机。重启、注销和睡眠不触发 | **仍会尝试关机，可能打断音乐** |
+| **电脑关机时立即关闭耳机** | 确认 Windows 关机后立即尝试关闭耳机。重启、注销和睡眠不触发 | **可能打断音乐和通话** |
 
 **两项默认都关闭。** 图中选择了 30 分钟，第二项保持关闭。「正在等待 2.4 GHz 和蓝牙同时连接」表示还没开始计时。
 
@@ -40,7 +48,7 @@
 
 ## 安装与启用
 
-1. 从[发行版页面](https://github.com/ttttRNA/BatteryHub-Text-Optimization-H9II-Auto-Shutdown/releases/tag/v1.1.5-h9ii.2)下载 `BatteryHub-Smooth-H9II-1.1.5-h9ii.2-win-x64.zip`。程序未经数字签名，请用同页的 `SHA256SUMS.txt` 校验文件。
+1. 从[发行版页面](https://github.com/ttttRNA/BatteryHub-Text-Optimization-H9II-Auto-Shutdown/releases/tag/v1.1.5-h9ii.3)下载 `BatteryHub-Smooth-H9II-1.1.5-h9ii.3-win-x64.zip`。程序未经数字签名，请用同页的 `SHA256SUMS.txt` 校验文件。
 2. 退出正在运行的 BatteryHub，将 ZIP 完整解压到独立目录，双击 `BatteryHub.exe`。可从托盘菜单的 **关于社区版** 核对版本。部分偏好与已有的 BatteryHub 共用。
 3. 将 USB 接收器拨到 **PC**，连接 H9 II。进入 **设置 → 声音与快捷键**，开启 **耳机控制（HeadsetControl）**。
 4. 手动关机可直接用上图中的任一入口。若要用双连计时，再连接蓝牙设备，在 **INZONE H9 II** 下找到 **双连静音后关机**。可选 5、10、15、30、60 分钟，或选择 **自定义分钟数…** 输入 1 至 1440 之间的整数。选择 **关闭** 可停用计时。需要耳机随电脑一起关机时，再单独打开下方的 **电脑关机时立即关闭耳机**。
@@ -59,7 +67,9 @@
 
 ## 验证与反馈
 
-两版渲染代码对照了 320 组布局和 594 项文字测量值，结果一致。此前开发版在一次双连实测中，空闲约 61.5 秒后收到关机应答，随后无线连接断开。本版的手动关机检查覆盖 4800 组模拟输入。中英文界面各检查了 72 组仪表盘、36 组电量历史和 24 组菜单布局。四个入口都只做了离线测试，未用它们关闭真实耳机。完整的 30 分钟实机关机和 Windows 真实关机尚未验证。
+本版通过了 6,144 组 Windows 会话结束模拟测试和 4,800 组手动关机模拟测试。另一次测试用同一套关机逻辑模拟 Windows 通知，真实 H9 II 收到指令并关机，电脑一直开着。实际关机时，若 USB 提前断电，指令仍可能无法送达。
+
+文字渲染对照覆盖 320 组布局和 594 项文字测量值。此前开发版在一次双连实测中，空闲约 61.5 秒后收到关机应答，随后无线连接断开。完整的 30 分钟实机计时和 Windows 真实关机尚未验证。
 
 请在本社区仓库反馈问题，附版本号、缩放比例或固件版本及复现步骤。提交前请遮挡用户名和设备地址。
 
@@ -69,6 +79,6 @@
 
 Copyright (C) 2026 BatteryHub contributors
 
-社区维护者于 2026 年 12 月 24 日修改了 [BatteryHub 上游源码](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor/tree/c745b8f81357fd368a506d3080117f50b14d82f7)。修改后的程序整体按 [GNU GPL 第 3 版或任何后续版本](LICENSE) 发布，可依许可使用、修改及再分发。在法律允许的范围内不作担保。便携包的 `Source` 目录附有完整对应源码。
+社区维护者于 2026 年 12 月 28 日修改了 [BatteryHub 上游源码](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor/tree/c745b8f81357fd368a506d3080117f50b14d82f7)。修改后的程序整体按 [GNU GPL 第 3 版或任何后续版本](LICENSE) 发布，可依许可使用、修改及再分发。在法律允许的范围内不作担保。便携包的 `Source` 目录附有完整对应源码。
 
 感谢 [krisgfx9 和上游贡献者](docs/CREDITS.md)。[第三方许可与署名](THIRD_PARTY_NOTICES.txt)随包提供。本项目独立维护，未获 Sony 或 BatteryHub 上游背书。产品名称仅用于说明来源或兼容性。

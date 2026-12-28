@@ -112,7 +112,7 @@ static void ui(){
     for(int mask=0;mask<16;mask++)for(LPARAM f:{0LL,1LL,2LL,0x40000000LL,0x80000000LL})
         for(auto op:{Operation::Unknown,Operation::Shutdown,Operation::Restart}){
             bool yes=approvedEnd(mask&1,mask&2,mask&4,mask&8,f,op);
-            assert(yes==(mask==15&&!f&&op==Operation::Shutdown));
+              assert(yes==(mask==15&&(f==0||f==0x40000000LL)&&op==Operation::Shutdown));
         }
     assert(operation(L"关闭电源")==Operation::Shutdown&&operation(L"重启")==Operation::Restart);
     assert(operation(L"restart")==Operation::Restart&&operation(L"unknown")==Operation::Unknown);

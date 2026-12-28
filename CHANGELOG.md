@@ -2,6 +2,12 @@
 
 [项目首页](README.md) · [English](CHANGELOG.en.md)
 
+## v1.1.5-h9ii.3 · 2026-12-28
+
+- 修复 Windows 确认关机时带有 `ENDSESSION_CRITICAL` 标志可能导致 H9 II 漏关机的问题。提前准备接收器，确认关机事件和设备状态后才发送一次。
+- 新增[本机关机诊断](docs/H9-II.md#关机诊断)及 6,144 组会话结束模拟测试。另一次模拟关机通知测试中，真实耳机成功关机，电脑始终开机。
+- 保留原有设置、双连计时和四处手动关机入口。[下载上一版](https://github.com/ttttRNA/BatteryHub-Text-Optimization-H9II-Auto-Shutdown/releases/tag/v1.1.5-h9ii.2)。
+
 ## v1.1.5-h9ii.2 · 2026-12-24
 
 - 在托盘设备子菜单、电量历史、仪表盘概览和设备详情共四处加入 H9 II 一键关机。一次点击即可请求关机，可中断正在播放的蓝牙音频。

@@ -12,7 +12,9 @@ Power buttons on the dashboard, in Battery history and in the device menu check 
 
 The idle timer checks headphone output levels, active playback and microphone sessions, and status reports from the receiver. It does not record audio or read your phone's or tablet's playlist. To continue a timer across sleep or shutdown, the app may save a receiver container ID, a timestamp, elapsed idle time, the selected duration and a data format version.
 
-With **Power off with Windows** enabled, the app checks the type of the latest Windows shutdown event to distinguish shutdown from restart. The two automatic power options use community-specific settings and start disabled. Both options can turn off the physical headset. See the [headset guide](docs/H9-II.en.md).
+With **Power off with Windows** enabled, BatteryHub reads the action, timestamp and record ID of the latest User32 system event 1074 to distinguish shutdown from restart. The value `Community1H9IILastShutdownCheck` under `HKCU\Software\WirelessBattery` stores only the latest diagnostic status, including time, stage, session flags, action, event record ID, error code, timing and acknowledgment status. It stays on this PC and is never uploaded automatically.
+
+Both automatic options use community-specific settings and start disabled. Both can turn off the physical headset. See the [headset guide](docs/H9-II.en.md).
 
 ## Reporting an issue
 

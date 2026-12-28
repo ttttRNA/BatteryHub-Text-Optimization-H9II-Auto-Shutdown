@@ -33,7 +33,7 @@ A single action issues at most one request. The button ignores repeat clicks for
 | Setting | When it acts | Initial state |
 | --- | --- | --- |
 | **Power off when both sources are idle** | Both links stay connected and the PC and headset report no activity for the selected time. BatteryHub checks again before sending a request. | Off |
-| **Power off with Windows** | Windows confirms a normal shutdown. The app attempts to turn off the headset immediately, even during Bluetooth playback. | Off |
+| **Power off with Windows** | BatteryHub attempts to turn off the headset immediately on a confirmed shutdown, even during Bluetooth playback or calls. | Off |
 
 Both options require **Settings → Sound and shortcuts → Headset controls (HeadsetControl)**. The timer, shutdown preference and saved progress have their own settings in this edition. Check them if you have run this community build before. The separate HeadsetControl program is optional.
 
@@ -46,7 +46,22 @@ If you install [HeadsetControl](BUILD.en.md#optional-headsetcontrol), you may al
 - **Bluetooth.** BatteryHub infers activity from status reports received through the USB receiver. It cannot see the remote device's media player. New activity, failed queries and ambiguous status can prevent or reset the countdown. Some alerts, calls and apps may be misclassified.
 - **At expiry.** The idle timer checks the receiver, firmware, both links and audio activity again. Disable both options before important calls, games or recordings.
 - **After sleep or shutdown.** The PC cannot send a command while offline. If BatteryHub saved a valid timer and finds both sources idle again, the offline interval can count. An overdue timer gets another minute of observation. The app cannot detect Bluetooth playback that started and ended while the PC was offline. Quitting the app manually does not save progress for this purpose.
-- **Windows shutdown.** The separate shutdown option requires a confirmed power-off event that BatteryHub can identify. Restart, sign-out, sleep and unrecognized events do not trigger it. If USB stops first, the command may never reach the headset. It cannot schedule a delayed power-off while Windows is off.
+- **Windows shutdown.** BatteryHub prepares the receiver when Windows asks applications to exit. It makes a single attempt after Windows confirms shutdown, a recent system event 1074 indicates power-off and the device checks pass. The notifications may carry `ENDSESSION_CRITICAL`. Restart, sign-out, sleep, cancellation and ambiguous actions do not trigger this rule. The PC cannot send a delayed command after it turns off.
+
+## Shutdown diagnostics
+
+If the headset stays on, check that the option was enabled, BatteryHub was running and the receiver was in PC mode. After signing in again, run this PowerShell command. Check the timestamp in case the result is from a previous session.
+
+```powershell
+Get-ItemPropertyValue -LiteralPath 'HKCU:\Software\WirelessBattery' -Name Community1H9IILastShutdownCheck -ErrorAction SilentlyContinue
+```
+
+- `acknowledged` means the headset acknowledged the request. Check the power light to confirm it turned off.
+- `sent-no-reply` means the command was sent without a valid reply. BatteryHub does not send it again.
+- `cancelled`, `restart` and `action-unverified` indicate cancellation, restart or insufficient evidence for shutdown.
+- `receiver-unavailable` and `headset-offline` indicate that the app could not open the receiver or the headset was offline.
+
+If Windows ends the app or disables USB early, or if the PC loses power, the operation may fail without leaving a new entry. Include the build version and `stage` value when reporting issues.
 
 ## Try a one-minute test
 
@@ -63,7 +78,9 @@ For a simulation without sending device commands, use [the offline tests](BUILD.
 
 An earlier development build powered off a WH-G910N twice in direct hardware tests. In a separate dual-connection test it received a power-off acknowledgment about 61.5 seconds after idle detection began. The wireless link then dropped.
 
-This build and all four controls were tested offline with simulated devices. No further power-off request was sent to a physical headset. A full 30-minute hardware run and an actual Windows shutdown have not been tested.
+This release passed 6,144 simulated end-session cases plus tests for cancellation, late events, a change to restart, device failures and duplicate requests. The four manual controls were tested with simulated devices.
+
+A separate development test used the same shutdown decision and transmission code with simulated Windows notifications carrying `ENDSESSION_CRITICAL`. A physical H9 II acknowledged the request and disconnected. The user confirmed that it powered off. The PC stayed on. Message timing and USB availability during an actual Windows shutdown remain unverified, as does a full 30-minute hardware timer run.
 
 ## Sources and scope
 

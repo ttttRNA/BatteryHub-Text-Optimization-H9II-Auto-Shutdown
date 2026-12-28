@@ -5,6 +5,7 @@
 // No audio, EQ, firmware or persistent headset settings are modified.
 #include "h9_idle.h"
 #include "h9_idle_frames.h"
+#include "h9_shutdown.h"
 #include <windows.h>
 #include <setupapi.h>
 #include <hidsdi.h>
@@ -342,7 +343,8 @@ struct Link {
     }
 };
 // All output options are fixed at compile time. No pass-through commands.
-static Answer remote(Device& dev,Run& run,bool power=false){
+static Answer remote(Device& dev,Run& run,bool power=false,bool* delivered=nullptr){
+    if(delivered)*delivered=false;
     if(run.stopped()||!correct(dev.vendor.h,0xff13,62))return {};
     VendorOut report=remoteState;
     unsigned id=0x2c80;
@@ -352,6 +354,7 @@ static Answer remote(Device& dev,Run& run,bool power=false){
     if(power){report=powerKey;id=0x1101;}
 #endif
     if(!HidD_SetOutputReport(dev.vendor.h,report.data(),(ULONG)report.size()))return {};
+    if(delivered)*delivered=true;
     bool transition=false;
     for(int i=0;i<9;i++){
         if(run.wait(i?40:72))return {};
@@ -618,28 +621,170 @@ void suspend(bool shuttingDown){
     }
     controller.publish({Status::Suspended,0,selected});
 }
-void confirmedShutdown(){
+namespace {
+// All state except the one-shot preflight is owned by the window thread.
+// No background callback ever sends a HID report or changes application state.
+struct Prepared {
+    PowerEvent event{};
+    Device device;
+    std::atomic<bool> haveEvent{false},opened{false},abandoned{false};
+};
+struct Session {
+    bool queried=false,enabled=false;
+    LPARAM flags=0;
+    Stamp requested=0;
+    std::shared_ptr<Prepared> pre;
+    bool changed=false;
+};
+static Session session;
+static Stamp cancelledAt=0;
+static void CALLBACK preflight(PTP_CALLBACK_INSTANCE,void* arg) noexcept {
+    std::unique_ptr<std::shared_ptr<Prepared>> hold(static_cast<std::shared_ptr<Prepared>*>(arg));
+    auto& p=**hold;
+    if(p.abandoned.load())return;
+    try {
+        p.event=latestPowerEvent();p.haveEvent=true;
+        if(!p.abandoned.load()&&p.device.open())p.opened=true;
+    } catch(...){} // Fresh lookup remains available at commit.
+}
+struct Trace {
+    DWORD q=0,end=0,error=0;
+    Stamp started=GetTickCount64(),eventId=0;
+    int sm=-1,action=-1,prepared=0,elapsedStop=-1,ack=-1;
+    void note(const wchar_t* stage) const noexcept {
 #ifndef H9_MONITOR_ONLY
-    // Only entered after verified Windows power-off, never a normal close,
-    // logoff, suspend, service restart or a shutdown that is merely requested.
-    if(!asleep||controller.pending||controller.worker.joinable()||
-       manualRecent(controller.lastPower.load(),tick()))return;
-    try{
-        Run one;one.cancel.h=CreateEventW(nullptr,TRUE,FALSE,nullptr);
-        Device d;
-        if(!one.cancel.ok()||!d.open())return;
-        Link link(d,one);
-        Ms start=tick();
-        if(!link.query(0)||link.rf!=1||!link.query(1)||link.ota!=0||
-           !link.query(2)||!link.fw||!link.drain()||link.rf!=1||link.ota!=0||
-           tick()-start>850||!GetSystemMetrics(SM_SHUTTINGDOWN))return;
-        controller.pending=true;
-        controller.sentTo=d.container;
-        controller.lastPower=tick();
-        clearDisk();
-        remote(d,one,true);
-    }catch(...){}
+        // Replace one small local result. No user, process, audio or device identifiers.
+        SYSTEMTIME t{};GetLocalTime(&t);
+        wchar_t line[384]{};
+        int n=swprintf(line,384,
+          L"%04u-%02u-%02u %02u:%02u:%02u stage=%ls query=0x%08lX end=0x%08lX sm=%d action=%d event=%llu err=%lu prepared=%d stopMs=%d elapsedMs=%llu ack=%d",
+          unsigned(t.wYear),unsigned(t.wMonth),unsigned(t.wDay),unsigned(t.wHour),unsigned(t.wMinute),unsigned(t.wSecond),
+          stage,q,end,sm,action,eventId,error,prepared,elapsedStop,GetTickCount64()-started,ack);
+        if(n>0&&n<384)RegSetKeyValueW(HKEY_CURRENT_USER,key,L"Community1H9IILastShutdownCheck",REG_SZ,
+                                     line,DWORD((n+1)*sizeof(wchar_t)));
+#else
+        (void)stage;
 #endif
+    }
+};
+static bool endingNow(){
+    return GetSystemMetrics(SM_SHUTTINGDOWN)!=0;
+}
+// Only a live, currently verified receiver may carry the single request.
+// The shutdown path never relies on a battery widget or a saved radio state.
+static void sendAtEnd(Device& d,Trace& log) {
+#ifdef H9_MONITOR_ONLY
+    (void)d;log.note(L"monitor-only");
+#else
+    Run one;one.cancel.h=CreateEventW(nullptr,TRUE,FALSE,nullptr);
+    if(!one.cancel.ok())return log.note(L"cancel-handle-failed");
+    Link link(d,one);
+    const Ms start=tick();
+    auto fresh=[&](){return !one.stopped()&&tick()-start<=850&&tick()-log.started<=3000;};
+    log.note(L"checking-link");
+    if(!link.query(0))return log.note(L"link-unreadable");
+    if(link.rf!=1)return log.note(L"headset-offline");
+    if(!fresh()||!link.query(1))return log.note(L"update-unreadable");
+    if(link.ota!=0)return log.note(L"updating");
+    if(!fresh()||!link.query(2))return log.note(L"version-unreadable");
+    if(!link.fw)return log.note(L"version-mismatch");
+    if(!correct(d.hci.h,0xff04,64)||!correct(d.vendor.h,0xff13,62)||
+       !link.drain()||link.rf!=1||link.ota!=0||!link.fw)return log.note(L"device-changed");
+    if(!fresh())return log.note(L"validation-timeout");
+    if(!endingNow())return log.note(L"not-ending");
+    if(controller.pending||manualRecent(controller.lastPower.load(),tick()))return log.note(L"already-sent");
+    log.note(L"sending");
+    if(!link.drain()||link.rf!=1||link.ota!=0||!link.fw)return log.note(L"device-changed");
+    if(!fresh()||!endingNow())return log.note(L"expired");
+    controller.pending=true;
+    controller.sentTo=d.container;
+    controller.lastPower=tick();
+    bool delivered=false;
+    const auto ack=remote(d,one,true,&delivered);
+    if(!delivered){log.error=GetLastError();return log.note(L"transport-failed");}
+    log.ack=ack.valid?ack.code:-1;
+    log.note(!ack.valid||ack.code<0?L"sent-no-reply":ack.code?L"rejected":L"acknowledged");
+    clearDisk();
+#endif
+}
+} // namespace
+
+void prepareEnd(bool enabled,std::intptr_t flags){
+    if(session.pre)session.pre->abandoned=true;
+    session={true,enabled,flags,wallTimeMs(),{}};
+    if(!enabled)return;
+    Trace log;log.q=DWORD(flags);log.note(L"query");
+    if(!powerSessionFlags(flags))return;
+    try {
+        session.pre=std::make_shared<Prepared>();
+        auto* hold=new std::shared_ptr<Prepared>(session.pre);
+        if(!TrySubmitThreadpoolCallback(preflight,hold,nullptr))delete hold;
+    } catch(...){}
+}
+
+void receiverChangedDuringEnd(){
+    if(session.queried)session.changed=true;
+}
+void finishEnd(bool enabled,bool committed,std::intptr_t flags){
+    Session current=std::move(session);session={};
+    struct StopPreflight {
+        Prepared* value;
+        ~StopPreflight(){if(value)value->abandoned=true;}
+    } cleanup{current.pre.get()};
+    Trace log;log.q=DWORD(current.flags);log.end=DWORD(flags);
+    if(!committed){
+        if(current.queried&&powerSessionFlags(current.flags))cancelledAt=wallTimeMs();
+        if(enabled)log.note(L"cancelled");
+        return; // no thread cancellation, power command or timer change
+    }
+    if(!powerSessionFlags(flags)){
+        if(enabled)log.note(L"logoff-or-other");
+        return;
+    }
+    if(enabled)log.note(L"stopping-monitor");
+    suspend(true);
+    if(!enabled)return;
+    log.elapsedStop=int(tick()-log.started);
+    if(!current.queried||!current.enabled||!powerSessionFlags(current.flags))
+        return log.note(L"no-eligible-query");
+    if(current.changed)return log.note(L"receiver-changed");
+    if(!asleep||controller.worker.joinable())return log.note(L"monitor-running");
+    if(controller.pending||manualRecent(controller.lastPower.load(),tick()))
+        return log.note(L"already-sent");
+    try {
+        log.note(L"reading-action");
+        // EvtNext cannot wait for a future event in a static query. Reopen
+        // briefly if 1074 is still being published. Never retry a power key.
+        PowerEvent last{},early{};
+        Operation decision=Operation::Unknown;
+        bool canUseEarly=true;
+        for(int pass=0;pass<3;++pass){
+            if(pass){if(tick()-log.started>1400)break;Sleep(pass==1?45:90);}
+            last=latestPowerEvent();
+            if(current.pre&&current.pre->haveEvent.load())early=current.pre->event;
+            const auto now=wallTimeMs();
+            // Never let a later timeout erase a prior veto or a missing record.
+            if(!last.error||!temporaryFailure(last.error))canUseEarly=false;
+            decision=last.error&&(!canUseEarly||pass!=2)?Operation::Unknown:
+                decidePower(early,last,current.requested,now,cancelledAt);
+            log.sm=endingNow()?1:0;
+            log.action=int(decision);log.error=last.error;
+            log.eventId=last.error?early.id:last.id;
+            if(currentEvent(last,current.requested,now,cancelledAt)&&decision!=Operation::Shutdown)
+                break;
+            if(decision==Operation::Restart||(decision==Operation::Shutdown&&log.sm))break;
+        }
+        if(!approvedEnd(enabled,committed,current.queried,log.sm==1,flags,decision))
+            return log.note(decision==Operation::Restart?L"restart":!log.sm?L"not-ending":L"action-unverified");
+        if(tick()-log.started>2200)return log.note(L"session-timeout");
+        Device fresh;
+        Device* target=&fresh;
+        log.note(L"opening-receiver");
+        if(current.pre&&current.pre->opened.load()){
+            target=&current.pre->device;log.prepared=1;
+        }else if(!fresh.open())return log.note(L"receiver-unavailable");
+        sendAtEnd(*target,log);
+    } catch(...){log.note(L"exception");}
 }
 void resume(){
     if(!asleep)return;

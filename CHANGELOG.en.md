@@ -2,6 +2,12 @@
 
 [Project home](README.en.md) · [简体中文](CHANGELOG.md)
 
+## v1.1.5-h9ii.3 · 2026-12-28
+
+- Fixed a missed H9 II power-off request when a confirmed Windows shutdown carries `ENDSESSION_CRITICAL`. BatteryHub prepares the receiver early and checks the shutdown event and device state before sending once.
+- Added a [local shutdown diagnostic](docs/H9-II.en.md#shutdown-diagnostics) and 6,144 simulated session-end cases. A separate simulated shutdown turned off a real headset while the PC stayed on.
+- Existing preferences, the dual-source timer and the four manual controls are unchanged. [Download the previous release](https://github.com/ttttRNA/BatteryHub-Text-Optimization-H9II-Auto-Shutdown/releases/tag/v1.1.5-h9ii.2).
+
 ## v1.1.5-h9ii.2 · 2026-12-24
 
 - Added one-click H9 II power-off to the tray submenu, Battery history, Overview card and Device Details header. A single click can interrupt Bluetooth audio.

@@ -165,7 +165,6 @@ int g_registeredHotkeys = 0;                // hotkey ids 1..this may be registe
 bool g_headsetControls = false;  // "Headset controls (HeadsetControl)": per-headset settings submenus (off by default)
 unsigned g_h9Minutes = 0;
 bool g_h9PowerOff = false;
-bool g_h9SystemEnding = false;
 bool g_micIcon = false;       // tray icon with the default microphone's state, click to mute (menu option, off by default)
 bool g_micIconAdded = false;
 HICON g_micIconHandle = nullptr;
@@ -3501,8 +3500,8 @@ settings_window::Content GeneralPage() {
 
 // Community release. The license notice and the help panel are entirely local.
 void CommunityAbout() {
-    const std::wstring msg = std::wstring(kAppName) + L"   1.1.5-h9ii.2\n\n" +
-        T(L"Unofficial modification of BatteryHub v1.1.5 by community contributors on 2026-12-24.") +
+    const std::wstring msg = std::wstring(kAppName) + L"   1.1.5-h9ii.3\n\n" +
+        T(L"Unofficial modification of BatteryHub v1.1.5 by community contributors on 2026-12-28.") +
         L"\nCopyright (C) 2026 BatteryHub contributors\n\n" +
         T(L"Free to use, modify and redistribute under GNU GPL version 3 or later. No warranty. See LICENSE.txt in the portable folder or LICENSE in the source tree.") +
         L"\n\n" + T(L"Please report issues to the maintainer of this edition. Review device details before sharing them.");
@@ -3512,8 +3511,8 @@ void CommunityAbout() {
 settings_window::Content HelpPage() {
     settings_window::Content c;
     c.left = { { L"Smooth + H9 II / Community", {
-        ButtonRow(L"1.1.5-h9ii.2", { { T(L"About this edition"), [] { CommunityAbout(); } } })
-    }, T(L"Unofficial modification of BatteryHub v1.1.5 by community contributors on 2026-12-24.") } };
+        ButtonRow(L"1.1.5-h9ii.3", { { T(L"About this edition"), [] { CommunityAbout(); } } })
+    }, T(L"Unofficial modification of BatteryHub v1.1.5 by community contributors on 2026-12-28.") } };
     c.right = { { T(L"Help"), {}, T(L"Please report issues to the maintainer of this edition. Review device details before sharing them.") } };
     return c;
 }
@@ -4131,21 +4130,12 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_H9_READ_STATUS:
             return (LRESULT)h9_idle::status().encode();
         case WM_QUERYENDSESSION:
-            // Never block a query or issue a key until the end is committed.
-            g_h9SystemEnding=lp==0;
+            // Preflight in the background. The query may still be cancelled.
+            if(!g_demo)h9_idle::prepareEnd(g_headsetControls&&g_h9PowerOff,lp);
             return TRUE;
         case WM_ENDSESSION:  // sign-out / shutdown / installer restart manager
-            if (wp) {
-                if(!g_demo&&lp==0){
-                    h9_idle::suspend(true);
-                    const bool enabled=g_headsetControls&&g_h9PowerOff;
-                    if(enabled&&g_h9SystemEnding&&h9_idle::approvedEnd(enabled,wp!=0,g_h9SystemEnding,
-                       GetSystemMetrics(SM_SHUTTINGDOWN)!=0,lp,h9_idle::latestOperation()))
-                        h9_idle::confirmedShutdown();
-                }
-                DestroyWindow(h);
-            }
-            g_h9SystemEnding=false;
+            if(!g_demo)h9_idle::finishEnd(g_headsetControls&&g_h9PowerOff,wp!=0,lp);
+            if(wp)DestroyWindow(h);
             return 0;
         case WM_DEVICECHANGE: {
             auto* hdr = reinterpret_cast<const DEV_BROADCAST_HDR*>(lp);
@@ -4153,6 +4143,8 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             if (wp == DBT_DEVICEARRIVAL || wp == DBT_DEVICEREMOVECOMPLETE) {
                 if (hdr && hdr->dbch_devicetype == DBT_DEVTYP_DEVICEINTERFACE) {
                     auto* iface = reinterpret_cast<const DEV_BROADCAST_DEVICEINTERFACE_W*>(lp);
+                    if(FindStringOrdinal(FIND_FROMSTART,iface->dbcc_name,-1,L"VID_054C&PID_0FA8",-1,TRUE)>=0)
+                        h9_idle::receiverChangedDuringEnd();
                     if (iface->dbcc_classguid == GUID_BTHPORT_DEVICE_INTERFACE) RefreshBluetoothRadioWatches();
                     else if (wp == DBT_DEVICEARRIVAL) RequestMonitor(refresh_policy::Mode::Arrival, DevicesWithLevel());
                 }
@@ -4495,7 +4487,7 @@ int EventsToConsole(const wchar_t* args) {
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR cmdLine, int) {
     // This early path never starts a monitor or opens a device.
     if (cmdLine && !wcscmp(cmdLine, L"--build-info")) {
-        constexpr char info[] = "BatteryHub Smooth + H9 II (Community) 1.1.5-h9ii.2 | GPL-3.0-or-later | unofficial | 2026-12-24\r\n";
+        constexpr char info[] = "BatteryHub Smooth + H9 II (Community) 1.1.5-h9ii.3 | GPL-3.0-or-later | unofficial | 2026-12-28\r\n";
         DWORD written = 0;
         HANDLE output = GetStdHandle(STD_OUTPUT_HANDLE);
         if (!output || output == INVALID_HANDLE_VALUE) return 2;
